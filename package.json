@@ -1,0 +1,1 @@
+{"description":"RJ Motion — Stock Flow v2: studio video canvas di browser (vanilla HTML/CSS/JS, tanpa framework).","devDependencies":{"esbuild":"^0.25.0"},"name":"stock-flow","private":true,"scripts":{"build":"node scripts/build.mjs","serve":"python3 -m http.server 8080 --directory dist","serve:src":"python3 -m http.server 8080"},"version":"2.1.0"}

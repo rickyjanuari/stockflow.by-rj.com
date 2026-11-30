@@ -1,0 +1,10 @@
+*.log
+.DS_Store
+dist/
+node_modules/
+
+# internal, tidak ikut deploy
+v1-backup-2026-11-30/
+*.bak-stepper
+verification/
+AUDIT-v2.md

@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RJ Motion — Stock Flow</title>
+<meta name="description" content="RJ Motion Stock Flow: studio satu layar — brief, buat, periksa, ekspor video loop siap microstock — Adobe Stock, Shutterstock, Pond5, Dreamstime, Envato.">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.0/build/mp4-muxer.min.js"></script>
+</head>
+<body>
+
+<!-- ============ TOPBAR ============ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">RJ <em>MOTION</em></div>
+    <div class="tag">STOCK FLOW</div>
+  </div>
+  <div class="project" title="Nama file dari metadata (panel Brief)">
+    <span class="project-label">PROYEK</span>
+    <span class="project-name" id="projectName">—</span>
+  </div>
+  <button class="score-chip" id="topScoreChip" title="Stock Score terakhir — klik untuk melihat detail QA di inspector kanan">Skor —</button>
+  <div class="top-actions">
+    <button class="btn primary" id="btnRenderAndCheck" title="Render video lalu jalankan Stock Score (Ctrl/Cmd+Enter)">▶ Render &amp; Periksa</button>
+    <button class="btn" id="btnTopExport" title="Buka panel Ekspor (video + metadata)">⬇ Ekspor</button>
+    <button class="btn ghost" id="btnTopSaveBrief" title="Simpan brief ke localStorage">💾 Simpan Brief</button>
+    <span class="lic-badge" id="licenseBadge">FREE</span>
+    <button class="btn ghost" id="btnHelp" title="Bantuan &amp; spesifikasi stock">? Bantuan</button>
+    <button class="btn ghost" id="btnLicense">Lisensi</button>
+  </div>
+</header>
+
+<div class="layout" id="layout">
+
+  <!-- ============ REL KIRI: ICON RAIL ============ -->
+  <nav class="rail" id="rail" aria-label="Panel alat">
+    <button class="rail-btn active" data-toolpanel="brief" title="Brief — builder prompt &amp; metadata">✦<span>Brief</span></button>
+    <button class="rail-btn" data-toolpanel="code" title="Kode — mode, lint, preset SVG, contoh">⌨<span>Kode</span></button>
+    <button class="rail-btn" data-toolpanel="assets" title="Aset — gambar &amp; video">🖼<span>Aset</span></button>
+    <button class="rail-btn" data-toolpanel="layers" title="Layer — teks, bentuk, gambar">▣<span>Layer</span></button>
+    <button class="rail-btn" data-toolpanel="bulk" title="Bulk ZIP — batch render video dari file .txt">▤<span>Bulk</span></button>
+    <button class="rail-btn rail-collapse" id="btnCollapsePanel" title="Tutup panel alat (beri ruang stage)">⟨<span>Tutup</span></button>
+  </nav>
+
+  <!-- ============ PANEL ALAT (satu terbuka dalam satu waktu) ============ -->
+  <div class="toolcol" id="toolcol">
+
+    <!-- BRIEF -->
+    <aside class="panel tool-panel active" id="panelBrief">
+      <div class="panel-head">
+        <h2>BRIEF</h2>
+        <span class="panel-sub">Stock Brief Builder</span>
+      </div>
+      <p class="panel-note">Isi brief, lalu tekan <b>Buat Prompt &amp; Metadata</b>. Semua teks stock (judul, deskripsi, keyword) berbahasa Inggris — UI tetap Bahasa Indonesia.</p>
+
+      <div class="field"><label>Niche</label>
+        <select id="briefNiche">
+          <option value="abstract">Abstract Loops</option>
+          <option value="aitech">AI / Tech</option>
+          <option value="business">Business &amp; Finance</option>
+          <option value="nature">Nature</option>
+          <option value="seasonal">Seasonal</option>
+          <option value="health">Health Calm</option>
+          <option value="overlay">Overlay</option>
+          <option value="countdown">Countdown</option>
+        </select>
+      </div>
+      <div class="field"><label>Subjek / tema</label>
+        <div class="row-flex">
+          <input type="text" id="briefSubject" placeholder="mis. Emerald Aurora Flow" value="Emerald Aurora Flow">
+          <button class="btn small" id="btnRandomSubject" title="Acak subjek">🎲 Acak</button>
+        </div>
+      </div>
+      <div class="field"><label>Mood</label>
+        <select id="briefMood">
+          <option value="calm">Calm — tenang</option>
+          <option value="energetic">Energetic — berenergi</option>
+          <option value="luxury">Luxury — mewah</option>
+          <option value="dreamy">Dreamy — melamun</option>
+          <option value="minimal">Minimal — bersih</option>
+          <option value="festive">Festive — meriah</option>
+        </select>
+      </div>
+      <div class="field"><label>Jenis gerak</label>
+        <select id="briefMotion">
+          <option value="slow drift">Slow drift — hanyut pelan</option>
+          <option value="flowing waves">Flowing waves — gelombang mengalir</option>
+          <option value="floating particles">Floating particles — partikel melayang</option>
+          <option value="pulsing glow">Pulsing glow — cahaya berdenyut</option>
+          <option value="rotating orbit">Rotating orbit — orbit berputar</option>
+          <option value="rising light">Rising light — cahaya naik</option>
+        </select>
+      </div>
+      <div class="field"><label>Palet warna</label>
+        <div class="palette-grid" id="paletteGrid">
+          <button class="palette active" data-palette="emerald" title="Emerald"><span style="background:#0B3D2E"></span><span style="background:#10B981"></span><span style="background:#A7F3D0"></span><i>Emerald</i></button>
+          <button class="palette" data-palette="gold" title="Gold"><span style="background:#1A1207"></span><span style="background:#D4A017"></span><span style="background:#FDE68A"></span><i>Gold</i></button>
+          <button class="palette" data-palette="aurora" title="Aurora"><span style="background:#0B1026"></span><span style="background:#7C3AED"></span><span style="background:#22D3EE"></span><i>Aurora</i></button>
+          <button class="palette" data-palette="sunset" title="Sunset"><span style="background:#2A0E12"></span><span style="background:#F97316"></span><span style="background:#FDBA74"></span><i>Sunset</i></button>
+          <button class="palette" data-palette="mono" title="Mono"><span style="background:#0B0F14"></span><span style="background:#64748B"></span><span style="background:#F1F5F9"></span><i>Mono</i></button>
+        </div>
+        <div class="row-flex" style="margin-top:8px">
+          <label class="mini">Kustom 1 <input type="color" id="customColor1" value="#0B3D2E"></label>
+          <label class="mini">Kustom 2 <input type="color" id="customColor2" value="#10B981"></label>
+          <label class="mini">Kustom 3 <input type="color" id="customColor3" value="#A7F3D0"></label>
+        </div>
+        <div class="desc">Palet kustom dipakai bila tidak ada palet preset yang dipilih (klik preset untuk memilih lagi).</div>
+      </div>
+      <div class="field"><label>Jenis loop</label>
+        <div class="seg" id="loopSeg">
+          <button data-loop="seamless" class="active">Seamless</button>
+          <button data-loop="non-loop">Non-loop</button>
+        </div>
+      </div>
+      <div class="field"><label>Target platform</label>
+        <select id="briefPlatform">
+          <option value="adobe">Adobe Stock</option>
+          <option value="shutterstock">Shutterstock</option>
+          <option value="pond5">Pond5</option>
+          <option value="dreamstime">Dreamstime</option>
+          <option value="envato">Envato</option>
+          <option value="all">Semua platform</option>
+        </select>
+        <div class="desc">Target memengaruhi jumlah keyword &amp; kategori yang dicek di Stock Score.</div>
+      </div>
+
+      <button class="btn primary block" id="btnBuildBrief">✦ Buat Prompt &amp; Metadata</button>
+
+      <div class="brief-tabs" id="briefTabs">
+        <button class="active" data-btab="prompt">Prompt Kode AI</button>
+        <button data-btab="meta">Metadata Stock</button>
+        <button data-btab="forbidden">Cek Kata Terlarang</button>
+      </div>
+
+      <div class="btab active" id="btab-prompt">
+        <textarea id="briefPromptOut" readonly placeholder="Tekan “Buat Prompt &amp; Metadata” — prompt kode AI (Inggris) siap copy akan muncul di sini."></textarea>
+        <button class="btn small block" id="btnCopyPrompt">Salin Prompt</button>
+        <div class="desc">Tempel prompt ini ke ChatGPT / Gemini / Claude / DeepSeek, lalu tempel kode draw() hasilnya ke editor di bawah stage.</div>
+      </div>
+
+      <div class="btab" id="btab-meta">
+        <div class="field"><label>Title <span class="count" id="titleCount">0 / 70 ideal</span></label>
+          <input type="text" id="metaTitle" placeholder="Judul deskriptif (Inggris)">
+          <div class="warn-line" id="titleWarn"></div>
+        </div>
+        <div class="field"><label>Description</label>
+          <textarea id="metaDesc" rows="2" placeholder="Satu kalimat lengkap (Inggris), minimal 5 kata"></textarea>
+          <div class="warn-line" id="descWarn"></div>
+        </div>
+        <div class="field"><label>Keywords <span class="count" id="kwCount">0 keyword</span></label>
+          <textarea id="metaKeywords" rows="4" placeholder="keyword1, keyword2, …"></textarea>
+          <div class="desc">Urutkan dari yang paling relevan — 10 pertama ditandai ★ dan paling penting di Adobe Stock. Adobe: 5–49. Shutterstock: 7–50.</div>
+          <div class="warn-line" id="kwWarn"></div>
+        </div>
+        <div class="field"><label>Kategori</label>
+          <select id="metaCategory"></select>
+        </div>
+        <div class="field"><label>Filename (otomatis)</label>
+          <input type="text" id="metaFilename" readonly>
+          <div class="warn-line" id="fileWarn"></div>
+        </div>
+        <button class="btn small block" id="btnCopyMeta">Salin Metadata</button>
+        <button class="btn small block" id="btnSaveBrief">💾 Simpan Brief (localStorage)</button>
+      </div>
+
+      <div class="btab" id="btab-forbidden">
+        <p class="desc">Kata-kata ini tidak boleh muncul di title, keyword, atau prompt. Bila muncul, Stock Score menandainya merah dan memberi saran ganti.</p>
+        <div class="forbidden-list" id="forbiddenList"></div>
+        <div class="warn-line" id="forbiddenResult">Belum ada pemeriksaan — buat brief dulu.</div>
+      </div>
+    </aside>
+
+    <!-- KODE (kontrol editor; textarea-nya di strip bawah tengah) -->
+    <aside class="panel tool-panel" id="panel-code">
+      <div class="panel-head">
+        <h2>KODE</h2>
+        <span class="panel-sub">Editor &amp; mode</span>
+      </div>
+      <p class="panel-note">Editor kode ada di <b>strip bawah tengah</b> — selalu terlihat, bukan drawer. Panel ini berisi mode, status lint, preset SVG, dan contoh.</p>
+      <div class="field"><label>Mode aktif</label>
+        <div class="sig" id="modeSig">function draw(ctx, time, width, height)</div>
+      </div>
+      <div class="field"><label>Status lint</label>
+        <span class="lint ok" id="lintBadgeMini">● CLEAN</span>
+      </div>
+      <div class="field"><label>Preset SVG (mode SVG)</label>
+        <span class="desc" id="svgPresetRow" style="display:none">Preset SVG:
+          <button class="btn small" data-svgpreset="float">Float</button>
+          <button class="btn small" data-svgpreset="text">Teks</button>
+          <button class="btn small" data-svgpreset="frame">Frame</button>
+          <button class="btn small" data-svgpreset="circle">Circle</button>
+        </span>
+        <div class="desc">Preset muncul bila mode SVG aktif (segmented control di atas stage).</div>
+      </div>
+      <button class="btn small block" id="btnLoadExample">Muat Contoh: New Year 2027</button>
+      <button class="btn small block" id="btnFocusEditor">⌨ Fokus ke Editor (bawah)</button>
+      <h3>Shortcut keyboard</h3>
+      <ul class="spec">
+        <li><b>Spasi</b> — putar / jeda preview</li>
+        <li><b>Ctrl / Cmd + Enter</b> — Render &amp; Periksa</li>
+        <li><b>G</b> — grid on/off</li>
+        <li><b>?</b> — daftar shortcut</li>
+        <li><b>Tab</b> di editor — indent 2 spasi</li>
+      </ul>
+      <p class="desc">Spasi tidak memicu putar/jeda saat kursor ada di dalam textarea / input / select.</p>
+    </aside>
+
+    <!-- ASET -->
+    <aside class="panel tool-panel" id="panel-assets">
+      <div class="panel-head">
+        <h2>ASET</h2>
+        <span class="panel-sub">Gambar &amp; video</span>
+      </div>
+      <div id="dtab-assets">
+        <div class="callout warn">⚠ Aset hanya tersimpan di browser ini (memory). Hilang setelah refresh / tutup tab. Aset tersedia di kode sebagai <b>window.MOTION_ASSETS</b>.</div>
+        <div id="assetSlots"></div>
+        <button class="btn" id="btnSampleAssets2" style="width:100%">Muat Contoh Assets</button>
+        <div class="desc" style="margin-top:10px">Contoh pakai di draw():<br><code>const img = window.MOTION_ASSETS.image1;<br>if (img) ctx.drawImage(img, 0, 0, width, height);</code></div>
+      </div>
+    </aside>
+
+    <!-- LAYER -->
+    <aside class="panel tool-panel" id="panel-layers">
+      <div class="panel-head">
+        <h2>LAYER</h2>
+        <span class="panel-sub">Visual Layers</span>
+      </div>
+      <div id="dtab-layers">
+        <div id="layerBox">
+          <div style="font-weight:800;font-size:13px;margin-bottom:8px">VISUAL LAYERS — layer digambar di atas hasil draw()</div>
+          <div id="layerList"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn small" data-add-layer="text">+ Layer Teks</button>
+            <button class="btn small" data-add-layer="shape">+ Layer Bentuk</button>
+            <button class="btn small" data-add-layer="image">+ Layer Gambar</button>
+          </div>
+          <div class="desc" style="margin-top:8px">Mode VISUAL LAYER menggambar hanya layer ini (tanpa kode draw). Di mode lain, layer ditumpuk di atas hasil draw().</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- BULK -->
+    <aside class="panel tool-panel" id="panel-bulk">
+      <div class="panel-head">
+        <h2>BULK ZIP</h2>
+        <span class="panel-sub">Batch render video</span>
+      </div>
+      <div id="dtab-bulk">
+        <p class="desc">Pilih banyak file <b>.txt</b> (atau satu <b>.zip</b> berisi file .txt). Tiap file berisi kode <b>draw()</b> lengkap — dirender jadi video satu per satu lewat jalur normal (Turbo WebCodecs bila bisa, fallback tercatat di Log + status render), lalu semua video dikemas dalam <b>satu ZIP</b>. Hanya Lifetime. Pengaturan render saat ini (resolusi, fps, durasi, bitrate, padding) dipakai untuk semua file. Prompt generator tetap ada di panel Brief.</p>
+        <div class="field"><label>File kode .txt (banyak file sekaligus)</label>
+          <input type="file" id="bulkTxtFiles" multiple accept=".txt,text/plain">
+        </div>
+        <div class="field"><label>atau satu file .zip berisi file .txt</label>
+          <input type="file" id="bulkZipFile" accept=".zip,application/zip">
+          <div class="desc">Isi ZIP dibaca di browser (JSZip) — file .txt di dalamnya dirender seperti file .txt biasa.</div>
+        </div>
+        <div class="field"><label>File yang akan dirender</label>
+          <div class="desc" id="bulkFileList" style="white-space:pre-wrap">Belum ada file dipilih.</div>
+        </div>
+        <div class="field"><label>Prefix nama file video</label><input type="text" id="bulkPrefix" value="animasi"></div>
+        <div class="field"><label>Counter mulai dari</label><input type="number" id="bulkCounter" min="1" value="1"></div>
+        <div class="field"><label><input type="checkbox" id="bulkPad" checked> Padding otomatis (001, 002, … sesuai jumlah file)</label></div>
+        <div class="desc" id="bulkInfo">Batas: maks 50 file, 50 MB per file, 500 MB total. Nama video di dalam ZIP: prefix + counter (mis. animasi-001.mp4). Slug nama file .txt dipakai sebagai nama dasar render dan dicatat di Log per file beserta jalur render yang benar-benar dipakai (Turbo Worker / Turbo main-thread / MediaRecorder real-time).</div>
+        <button class="btn primary" id="btnBulkStart">Mulai — Render Batch &amp; Unduh ZIP</button>
+        <div class="desc" id="bulkStatus" style="margin-top:8px"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ============ TENGAH: STAGE + EDITOR ============ -->
+  <main class="centercol" id="panelBuild">
+    <section class="stage-card">
+      <div class="stage-head">
+        <div class="mode-seg" id="modeSeg" role="tablist" aria-label="Mode studio">
+          <button class="active" data-mode="canvas">CANVAS</button>
+          <button data-mode="svg">SVG</button>
+          <button data-mode="js">KODE JS</button>
+          <button data-mode="visual">VISUAL LAYER</button>
+        </div>
+        <span class="vp-meta" id="vpMeta">1920×1080</span>
+      </div>
+
+      <div class="stage" id="stage">
+        <canvas id="previewCanvas" width="1280" height="720"></canvas>
+        <canvas id="gridCanvas" class="overlay" width="1280" height="720" style="display:none"></canvas>
+      </div>
+
+      <div class="progress-row">
+        <input type="range" id="seekBar" min="0" max="15" step="0.01" value="0">
+        <span class="time-label" id="timeLabel">0.00s / 15.00s</span>
+      </div>
+
+      <div class="transport">
+        <button class="btn small" id="btnPlay" title="Putar / jeda (Spasi)">▶ Putar</button>
+        <button class="btn small" id="btnRestart" title="Ulang dari awal">↺ Ulang</button>
+        <button class="btn small" id="btnCover75" title="Lompat ke frame cover 7.5 detik">Cover 7.5s</button>
+        <select id="bgSelect" title="Latar viewport">
+          <option value="transparent">Transparan</option>
+          <option value="checker">Transparan (checker)</option>
+          <option value="dark">Gelap solid #0A0D14</option>
+          <option value="green">Green Screen</option>
+          <option value="blue">Blue Screen</option>
+        </select>
+        <button class="btn small" id="btnGrid" title="Grid on/off (G)">▦ Grid (G)</button>
+        <select id="gridMode" title="Mode grid">
+          <option value="thirds">Rule of Thirds 3×3</option>
+          <option value="golden">Golden Ratio</option>
+          <option value="cross">Center Cross</option>
+          <option value="thirds-cross">3×3 + Center</option>
+          <option value="full">Full Grid 6×6</option>
+          <option value="diagonal">Diagonal</option>
+        </select>
+        <select id="gridColor" title="Warna grid">
+          <option value="#FFFFFF">Putih</option>
+          <option value="#C6F135">Lime</option>
+          <option value="#FFD166">Kuning</option>
+          <option value="#0E7C6B">Hijau</option>
+          <option value="#14181F">Hitam</option>
+        </select>
+        <select id="gridOpacity" title="Opacity grid">
+          <option value="0.2">20%</option>
+          <option value="0.4" selected>40%</option>
+          <option value="0.6">60%</option>
+          <option value="0.8">80%</option>
+          <option value="1">100%</option>
+        </select>
+        <button class="btn small" id="btnFullscreen" title="Stage layar penuh">⛶ Layar penuh</button>
+      </div>
+      <div class="hint">Preview memakai <b>requestAnimationFrame</b>. <b>Spasi</b> putar/jeda · <b>G</b> grid · <b>Ctrl/Cmd+Enter</b> Render &amp; Periksa · <b>?</b> shortcut. Render memakai frame yang sama persis dengan preview.</div>
+
+      <!-- Contact sheet / filmstrip -->
+      <div class="filmstrip-head">
+        <b>CONTACT SHEET</b>
+        <span class="desc">5 frame (0 / 25 / 50 / 75 / 100%). Klik thumbnail untuk lompat.</span>
+        <button class="btn small" id="btnRefreshStrip">↻ Perbarui</button>
+      </div>
+      <div class="filmstrip" id="filmstrip"></div>
+    </section>
+
+    <!-- Drag handle: ubah tinggi editor -->
+    <div class="editor-drag" id="editorDrag" title="Seret ke atas / bawah untuk mengubah tinggi editor"></div>
+
+    <!-- Strip bawah tengah: editor kode + konsol/log, selalu terlihat -->
+    <section class="editor-strip" id="editorStrip">
+      <div class="editor-head">
+        <span class="title">EDITOR <span>KODE</span></span>
+        <span class="lint ok" id="lintBadge">● CLEAN</span>
+        <div class="editor-tabs" id="editorTabs">
+          <button class="active" data-dtab="code">Kode</button>
+          <button data-dtab="logs">Konsol / Log</button>
+        </div>
+        <span class="editor-status" id="editorStatus"></span>
+        <button class="btn small ghost" id="btnShortcuts" title="Daftar shortcut keyboard (?)">? Shortcut</button>
+      </div>
+
+      <div class="dtab active" id="dtab-code">
+        <div class="editor-tools">
+          <button class="btn small" id="btnFormat">Format</button>
+          <button class="btn small" id="btnPaste">Paste</button>
+          <button class="btn small" id="btnClear">Clear</button>
+          <button class="btn small" id="btnBeautify">Beautify</button>
+          <button class="btn small primary" id="btnRenderPreview">Render Preview</button>
+          <select id="editorSize" title="Tinggi editor">
+            <option value="sm">SM</option><option value="md" selected>MD</option>
+            <option value="lg">LG</option><option value="xl">XL</option>
+          </select>
+        </div>
+        <textarea id="codeEditor" spellcheck="false"></textarea>
+      </div>
+
+      <div class="dtab" id="dtab-logs">
+        <div class="logbox" id="logBox"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn small" id="btnClearLogs">Clear Logs</button>
+          <button class="btn small" id="btnDownloadLogs">Download Logs (.TXT)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ KANAN: INSPECTOR (Config + Stock Score + QA) ============ -->
+  <aside class="inspector" id="panelQA">
+    <section class="config-card">
+      <details open>
+        <summary>⚙ PENGATURAN RENDER &amp; PRESET PLATFORM</summary>
+        <div class="field"><label>Preset ekspor per platform — satu klik terapkan</label>
+          <div class="platform-grid" id="platformGrid"></div>
+          <div class="desc" id="platformNote">Pilih platform untuk menerapkan resolusi, durasi, fps, bitrate &amp; format yang sesuai spesifikasinya.</div>
+        </div>
+        <div class="cfg-grid">
+          <div class="field"><label>Preset resolusi</label>
+            <div class="preset-grid">
+              <button data-preset="hd">HD · 720p<small>1280×720 · 8 Mbps</small></button>
+              <button data-preset="fhd" class="active">FHD · 1080p<small>1920×1080 · 25 Mbps</small></button>
+              <button data-preset="qhd">2K · 1440p<small>2560×1440 · 45 Mbps</small></button>
+              <button data-preset="uhd">4K · 2160p<small>3840×2160 · 80 Mbps</small></button>
+            </div>
+          </div>
+          <div class="field"><label>Rasio</label>
+            <div class="seg" id="ratioSeg">
+              <button data-ratio="16:9" class="active">16:9</button>
+              <button data-ratio="9:16">9:16</button>
+              <button data-ratio="1:1">1:1</button>
+            </div>
+          </div>
+          <div class="field"><label>Resolusi</label>
+            <div class="seg" id="resSeg">
+              <button data-res="720">720p</button>
+              <button data-res="1080" class="active">1080p</button>
+              <button data-res="1440">2K</button>
+              <button data-res="2160">4K</button>
+            </div>
+          </div>
+          <div class="field"><label>FPS</label>
+            <div class="seg" id="fpsSeg">
+              <button data-fps="24">24</button>
+              <button data-fps="30" class="active">30</button>
+              <button data-fps="60">60</button>
+            </div>
+          </div>
+          <div class="field"><label>Durasi: <b id="durLabel">15 detik</b></label>
+            <input type="range" id="durationRange" min="5" max="60" step="5" value="15">
+          </div>
+          <div class="field"><label>Film grain: <b id="grainLabel">3%</b> <span class="dim">(nonaktif untuk MOV Alpha)</span></label>
+            <input type="range" id="grainRange" min="0" max="8" step="1" value="3">
+          </div>
+          <div class="field"><label>Skala zoom preview: <b id="zoomLabel">1.00×</b></label>
+            <input type="range" id="zoomRange" min="0.25" max="2" step="0.25" value="1">
+          </div>
+          <div class="field"><label>Output minimal size / padding: <b id="padLabel">20 MB</b></label>
+            <input type="range" id="padRange" min="5" max="500" step="5" value="20">
+            <div class="desc">Bila hasil render lebih kecil, byte nol ditambahkan di akhir file sampai mencapai ukuran ini. Jujur: ini padding, bukan kualitas tambahan.</div>
+          </div>
+          <div class="field"><label>Format output</label>
+            <div class="seg" id="formatSeg">
+              <button data-format="mov">MOV Alpha</button>
+              <button data-format="mp4" class="active">MP4</button>
+              <button data-format="pngseq">PNG SEQ (ZIP)</button>
+            </div>
+            <div class="desc" id="formatDesc">MP4 via MediaRecorder di browser.</div>
+          </div>
+          <div class="field"><label>Engine</label>
+            <div class="seg" id="engineSeg">
+              <button data-engine="turbo" class="active">TURBO</button>
+              <button data-engine="realtime">REAL-TIME</button>
+              <button data-engine="compat">COMPAT</button>
+            </div>
+            <div class="desc">TURBO GPU (WebCodecs): deterministik, timestamp eksplisit per frame — lebih cepat dari real-time. REAL-TIME: captureStream sinkron playback (video 10 dtk butuh ~10 dtk render). COMPAT: MediaRecorder fallback bila Turbo gagal. Bila WebCodecs tidak tersedia, Turbo otomatis memakai COMPAT.</div>
+          </div>
+        </div>
+        <div class="kv-row">
+          <div class="kv"><span>Bitrate target</span><b id="bitrateOut">25 Mbps</b></div>
+          <div class="kv"><span>Total frame</span><b id="frameOut">450 frame</b></div>
+          <div class="kv"><span>Ukuran canvas</span><b id="sizeOut">1920 × 1080</b></div>
+        </div>
+        <div class="callout" id="freeNote" style="display:none"></div>
+      </details>
+    </section>
+
+    <section class="panel qa-panel">
+      <div class="panel-head">
+        <h2>PERIKSA</h2>
+        <span class="panel-sub">Stock Score + QA</span>
+      </div>
+      <p class="panel-note">Skor ini <b>meningkatkan peluang lolos</b> — keputusan akhir tetap di reviewer platform. Jalankan pemeriksaan pada frame preview yang sudah dirender.</p>
+
+      <div class="score-box">
+        <div class="score-num" id="scoreNum">—</div>
+        <div class="score-side">
+          <div class="score-bar"><div id="scoreBar"></div></div>
+          <div class="score-verdict" id="scoreVerdict">Belum diperiksa</div>
+          <div class="score-reason" id="scoreReason">Tekan “Jalankan Pemeriksaan” atau “Render &amp; Periksa” di atas.</div>
+        </div>
+      </div>
+
+      <button class="btn primary block" id="btnRunQA">▶ Jalankan Pemeriksaan</button>
+      <label class="check-line"><input type="checkbox" id="chkIntentionalText"> Teks di video memang disengaja (mis. countdown angka)</label>
+      <div class="qa-list" id="qaList">
+        <div class="desc">Belum ada hasil. Pemeriksaan mengecek teknis, loop seamless, kegelapan/kekosongan, flicker, banding, teks/brand, jumlah gerak, dan metadata.</div>
+      </div>
+      <button class="btn primary block" id="btnGoExport">Lanjut ke Ekspor →</button>
+    </section>
+  </aside>
+</div>
+
+<!-- ============ MODAL: EKSPOR ============ -->
+<div class="modal-back" id="modalExport">
+  <div class="modal wide">
+    <h2>EKSPOR</h2>
+    <div class="sub">Render video &amp; unduh metadata siap upload. Validasi berjalan dulu sebelum file metadata bisa diunduh.</div>
+    <div class="callout warn">Jujur soal browser: <b>MP4 di browser tidak menempelkan metadata otomatis ke dalam file</b> — pakai file CSV di bawah untuk bulk upload. Bila mau menempel tag ke MP4, pakai script ffmpeg di README.</div>
+    <div class="field"><label>File video — nama mengikuti metadata</label>
+      <div class="kv"><span>Nama file</span><b id="exportFilename">—</b></div>
+      <div class="kv"><span>Pengaturan</span><b id="exportSummary">—</b></div>
+    </div>
+    <div class="export-actions">
+      <button class="btn primary" id="btnRender">▶ Render &amp; Download Video</button>
+      <button class="btn" id="btnDownloadCover">⬇ Download Cover (frame 7.5s)</button>
+    </div>
+    <div class="progress" style="display:none" id="renderProgressWrap"><div id="renderProgress"></div></div>
+    <div class="desc" id="renderStatus" style="text-align:center"></div>
+    <div class="field"><label>Format cover</label>
+      <div class="seg" id="coverFormatSeg">
+        <button data-cf="png" class="active">PNG</button>
+        <button data-cf="jpg">JPG</button>
+        <button data-cf="webp">WebP</button>
+      </div>
+    </div>
+    <div class="field"><label>Skala cover: <b id="coverScaleLabel">1×</b></label>
+      <input type="range" id="coverScale" min="1" max="4" step="1" value="1">
+    </div>
+    <div class="field"><label>Waktu capture cover: <b id="coverTimeLabel">7.5 detik</b></label>
+      <input type="range" id="coverTime" min="0" max="60" step="0.5" value="7.5">
+    </div>
+    <h3>Metadata siap upload</h3>
+    <div class="warn-line" id="exportValid"></div>
+    <div class="export-actions">
+      <button class="btn" id="btnDlMetaJson">metadata.json</button>
+      <button class="btn" id="btnDlMetaAdobe">metadata-adobe.csv</button>
+      <button class="btn" id="btnDlMetaShutter">metadata-shutterstock.csv</button>
+      <button class="btn" id="btnDlMetaCsv">metadata.csv</button>
+    </div>
+    <div class="actions"><button class="btn" data-close="modalExport">Tutup</button></div>
+  </div>
+</div>
+
+<!-- ============ MODAL: PANDUAN MOV ALPHA ============ -->
+<div class="modal-back" id="modalMov">
+  <div class="modal">
+    <h2>Panduan MOV Alpha</h2>
+    <div class="sub">Cara memakai video transparan hasil studio ini di editor video kamu.</div>
+    <div class="mtabs" id="movTabs">
+      <button class="active" data-mtab="alpha">MOV Alpha Transparan</button>
+      <button data-mtab="green">Green Screen</button>
+      <button data-mtab="nle">Kompatibilitas NLE</button>
+    </div>
+    <div class="mtab active" id="mtab-alpha">
+      <p><b>Yang penting diketahui dulu:</b> browser tidak bisa membuat file ProRes 4444 asli. Studio ini merender transparansi sebagai <b>WebM VP9 alpha</b> (transparan, bisa diputar di browser) atau sebagai <b>PNG Sequence (ZIP)</b> — rangkaian gambar PNG transparan per frame, yang bisa diimpor ke hampir semua editor dan memberi kualitas alpha 100%. Turbo WebCodecs VP9 alpha sudah diselidiki (2026-11-30, Chrome 158): <b>VideoEncoder menolak alpha 'keep'</b> untuk VP9/VP8/AVC, dan mp4-muxer menolak codec VP9 — jadi tidak ada jalur Turbo untuk MOV Alpha; jalur MediaRecorder WebM VP9 alpha di atas dipertahankan.</p>
+      <ol class="steps">
+        <li>Pilih format <b>MOV Alpha</b> di Pengaturan Render, lalu Render. Kamu mendapat file WebM transparan.</li>
+        <li>Di Premiere / After Effects, impor file tersebut di atas track video lain — latar belakangnya tembus.</li>
+        <li>Butuh alpha sempurna untuk pekerjaan klien? Pilih format <b>PNG SEQ (ZIP)</b>, ekstrak, lalu impor sebagai image sequence di editor kamu.</li>
+        <li>Pastikan latar viewport diatur ke <b>Transparan</b> sebelum render — kalau latar solid, tidak ada alpha yang bisa disimpan.</li>
+      </ol>
+    </div>
+    <div class="mtab" id="mtab-green">
+      <p>Green screen berguna saat editor kamu tidak membaca alpha, tapi bisa keying warna.</p>
+      <ol class="steps">
+        <li>Atur latar viewport ke <b>Green Screen</b>, lalu render sebagai <b>MP4</b> biasa.</li>
+        <li><b>Premiere Pro — Ultra Key:</b> taruh klip di timeline, buka Effects → Video Effects → Keying → Ultra Key. Pakai eyedropper, klik area hijau, lalu atur Matte Cleanup (Choke &amp; Soften) sampai tepinya bersih.</li>
+        <li><b>CapCut — Chroma Key:</b> pilih klip → Cutout → Chroma Key → tap warna hijau di preview → geser Intensity &amp; Shadow sampai hijau hilang tanpa memakan objek.</li>
+        <li>Tips: hindari objek berwarna hijau di animasi kamu, dan beri sedikit jarak (padding) antara objek dan tepi frame supaya keying tidak memotong tepi.</li>
+      </ol>
+    </div>
+    <div class="mtab" id="mtab-nle">
+      <table class="guide">
+        <tr><th>Editor</th><th>MOV Alpha (WebM VP9)</th><th>MP4</th></tr>
+        <tr><td>Premiere Pro</td><td>Terbatas — konversi dulu ke ProRes / PNG SEQ</td><td>✅ Langsung</td></tr>
+        <tr><td>Final Cut Pro</td><td>Terbatas — pakai PNG SEQ</td><td>✅ Langsung</td></tr>
+        <tr><td>DaVinci Resolve</td><td>Sebagian (Studio lebih baik)</td><td>✅ Langsung</td></tr>
+        <tr><td>CapCut</td><td>Terbatas — pakai MP4 + Chroma Key</td><td>✅ Langsung</td></tr>
+        <tr><td>After Effects</td><td>✅ Impor, alpha terbaca</td><td>✅ Langsung</td></tr>
+        <tr><td>Photoshop (video)</td><td>Terbatas — pakai PNG SEQ</td><td>✅ Langsung</td></tr>
+      </table>
+      <p style="font-size:12px;color:var(--muted)">Aturan praktis: kalau ragu, PNG SEQ adalah jalan paling aman untuk transparansi di semua editor di atas.</p>
+    </div>
+    <div class="actions">
+      <button class="btn" data-close="modalMov">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: BANTUAN / RISET STOCK ============ -->
+<div class="modal-back" id="modalHelp">
+  <div class="modal wide">
+    <h2>Bantuan — Spesifikasi Stock &amp; Cara Pakai</h2>
+    <div class="sub">Ringkasan spesifikasi publik Adobe Stock &amp; Shutterstock. Bukan garansi lolos: fitur Stock Flow meningkatkan peluang, keputusan akhir di reviewer.</div>
+    <h3>Alur kerja satu layar</h3>
+    <ol class="steps">
+      <li><b>BRIEF</b> (rel kiri) — isi niche, subjek, mood, gerak, palet, loop &amp; platform. Tekan “Buat Prompt &amp; Metadata” untuk mendapat prompt kode AI + title/description/keyword/kategori/filename.</li>
+      <li><b>BUAT</b> (tengah + editor bawah) — tempel kode draw() hasil AI ke editor bawah stage, atur preset platform di inspector kanan, preview di stage, cek contact sheet 5 frame.</li>
+      <li><b>PERIKSA</b> (inspector kanan) — tekan “Render &amp; Periksa” di topbar atau “Jalankan Pemeriksaan”. Perbaiki yang Fail/Warn lewat tombol “Perbaiki”.</li>
+      <li><b>EKSPOR</b> (tombol Ekspor di topbar) — render video, unduh cover &amp; metadata (JSON + CSV Adobe + CSV Shutterstock). CSV dipakai untuk bulk upload.</li>
+    </ol>
+    <h3>Adobe Stock (ringkas)</h3>
+    <ul class="spec" id="helpAdobe"></ul>
+    <h3>Shutterstock (ringkas)</h3>
+    <ul class="spec" id="helpShutter"></ul>
+    <h3>Keterbatasan yang jujur</h3>
+    <ul class="spec">
+      <li>MP4 via MediaRecorder; bila video/mp4 tidak didukung, fallback WebM — format sebenarnya dicatat di Log.</li>
+      <li>MOV Alpha di sini = WebM VP9 alpha (MediaRecorder), BUKAN ProRes 4444 asli. Turbo VP9 alpha tidak didukung Chrome (diuji 2026-11-30). Alpha 100% via PNG SEQ (ZIP).</li>
+      <li>MP4 hasil browser tidak membawa metadata (judul/keyword) di dalam file — pakai CSV untuk bulk upload.</li>
+      <li>Grain nonaktif untuk MOV Alpha. Aset hanya di memory browser, hilang setelah refresh.</li>
+      <li>Mode Free: maks 15 detik, maks 1080p, MP4 saja, watermark, tanpa Bulk ZIP &amp; PNG SEQ.</li>
+    </ul>
+    <div class="actions">
+      <button class="btn" id="btnHelpMov">Panduan MOV Alpha</button>
+      <button class="btn" data-close="modalHelp">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: LISENSI ============ -->
+<div class="modal-back" id="modalLicense">
+  <div class="modal">
+    <h2>Lisensi RJ Motion</h2>
+    <div class="sub" id="licenseSub">Mode saat ini: <b>FREE</b>.</div>
+    <div class="callout neutral">
+      <b>Free:</b> durasi maks 15 detik, resolusi maks 1080p, hanya MP4, watermark “MOTION BY RJ — FREE” di hasil render, tanpa Bulk ZIP &amp; PNG SEQ.<br><br>
+      <b>Lifetime:</b> semua batas dibuka — durasi sampai 60 detik, sampai 4K, MOV Alpha, PNG SEQ, Bulk ZIP, tanpa watermark.
+    </div>
+    <div class="callout" id="licensePriceBox">Harga Lifetime: <b id="licensePrice">Belum diisi — pemilik studio mengisi harga di config.js</b><br><span id="licenseContact"></span></div>
+    <div class="field"><label>Kode aktivasi (format RJ-LIFE-xxxx)</label>
+      <input type="text" id="licenseCode" placeholder="RJ-LIFE-...." autocomplete="off">
+    </div>
+    <div class="actions">
+      <button class="btn danger" id="btnRemoveLicense">Hapus Lisensi (kembali Free)</button>
+      <button class="btn primary" id="btnActivate">Aktivasi Lifetime</button>
+      <button class="btn" data-close="modalLicense">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: SHORTCUT KEYBOARD ============ -->
+<div class="modal-back" id="modalShortcuts">
+  <div class="modal">
+    <h2>Shortcut Keyboard</h2>
+    <div class="sub">Berlaku saat kursor tidak sedang berada di dalam textarea / input / select — kecuali Ctrl/Cmd+Enter yang berlaku juga dari editor.</div>
+    <table class="guide">
+      <tr><th>Shortcut</th><th>Fungsi</th></tr>
+      <tr><td><b>Spasi</b></td><td>Putar / jeda preview</td></tr>
+      <tr><td><b>Ctrl / Cmd + Enter</b></td><td>Render &amp; Periksa (render lalu jalankan Stock Score)</td></tr>
+      <tr><td><b>G</b></td><td>Grid on/off</td></tr>
+      <tr><td><b>?</b></td><td>Buka daftar shortcut ini</td></tr>
+      <tr><td><b>Tab</b> (di editor)</td><td>Indent 2 spasi</td></tr>
+    </table>
+    <div class="actions">
+      <button class="btn" data-close="modalShortcuts">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<pre id="autotestOut" style="display:none"></pre>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/examples.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
