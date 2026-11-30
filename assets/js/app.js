@@ -1122,6 +1122,78 @@ self.onmessage = async function (e) {
   ];
   var MOOD_WORDS = { calm: 'calm', energetic: 'energetic', luxury: 'luxurious', dreamy: 'dreamy', minimal: 'minimal', festive: 'festive' };
 
+  /* ---- BRIEF AUTO-ISI: niche + subjek mengisi mood, gerak, palet & loop ----
+     Aturan: (1) default per niche; (2) kata kunci di subjek menimpa default,
+     dicek berurutan — aturan yang disebut belakangan menang per field.
+     Contoh: Seasonal + "Soft Pastel Waves" -> mood calm, gerak flowing waves,
+     palet pastel kustom. "Emerald Aurora Flow" -> dreamy, flowing waves, aurora.
+     Murni (tanpa DOM) supaya bisa diuji: deriveBriefAuto(niche, subject). */
+  var PASTEL_CUSTOM = ['#FBCFE8', '#BFDBFE', '#FDE68A'];
+  var NICHE_AUTO = {
+    abstract: { mood: 'dreamy', motion: 'flowing waves', palette: 'aurora', loop: 'seamless' },
+    aitech: { mood: 'energetic', motion: 'rotating orbit', palette: 'aurora', loop: 'seamless' },
+    business: { mood: 'minimal', motion: 'slow drift', palette: 'gold', loop: 'seamless' },
+    nature: { mood: 'calm', motion: 'slow drift', palette: 'emerald', loop: 'seamless' },
+    seasonal: { mood: 'festive', motion: 'floating particles', palette: 'gold', loop: 'seamless' },
+    health: { mood: 'calm', motion: 'slow drift', palette: 'emerald', loop: 'seamless' },
+    overlay: { mood: 'dreamy', motion: 'floating particles', palette: 'gold', loop: 'seamless' },
+    countdown: { mood: 'energetic', motion: 'pulsing glow', palette: 'mono', loop: 'non-loop' }
+  };
+  var SUBJECT_RULES = [
+    { re: /emerald|forest|green|leaves|nature/i, set: { palette: 'emerald' } },
+    { re: /gold|golden|amber/i, set: { palette: 'gold' } },
+    { re: /sunset|dusk|desert|dunes/i, set: { palette: 'sunset', motion: 'slow drift' } },
+    { re: /crystal|ice|silver|mist|frost|winter/i, set: { palette: 'mono', mood: 'calm', motion: 'slow drift' } },
+    { re: /aurora|borealis/i, set: { mood: 'dreamy', motion: 'slow drift', palette: 'aurora' } },
+    { re: /city|midnight|urban/i, set: { palette: 'aurora', mood: 'dreamy' } },
+    { re: /neon|cyber/i, set: { mood: 'energetic', motion: 'pulsing glow', palette: 'aurora' } },
+    { re: /geometric|lines|shapes|network|data|tech|circuit|digital/i, set: { motion: 'rotating orbit' } },
+    { re: /bokeh|particles|dust|stars/i, set: { motion: 'floating particles' } },
+    { re: /fireworks|confetti|celebrat|christmas|new year|festive|party/i, set: { mood: 'festive', motion: 'floating particles', palette: 'gold' } },
+    { re: /autumn|fall|harvest/i, set: { palette: 'sunset', mood: 'calm', motion: 'slow drift' } },
+    { re: /pastel|soft|lavender|cloud/i, set: { mood: 'calm', custom: PASTEL_CUSTOM } },
+    { re: /ocean|sea|water|waves|wave|flow|river/i, set: { motion: 'flowing waves' } },
+    { re: /rays|light|glow|streaks/i, set: { motion: 'rising light' } },
+    { re: /pulse|beat/i, set: { motion: 'pulsing glow' } },
+    { re: /minimal|clean|simple/i, set: { mood: 'minimal', palette: 'mono' } },
+    { re: /luxury|premium|elegant/i, set: { mood: 'luxury', palette: 'gold' } },
+    { re: /calm|peace|zen|relax|meditat|spa|serene|tranquil/i, set: { mood: 'calm', motion: 'slow drift' } },
+    { re: /energy|energetic|dynamic|vibrant/i, set: { mood: 'energetic' } },
+    { re: /dream|ethereal|magic/i, set: { mood: 'dreamy' } }
+  ];
+  function deriveBriefAuto(nicheKey, subject) {
+    var base = NICHE_AUTO[nicheKey] || NICHE_AUTO.abstract;
+    var out = { mood: base.mood, motion: base.motion, palette: base.palette, custom: null, loop: base.loop };
+    var s = String(subject || '');
+    SUBJECT_RULES.forEach(function (r) {
+      if (!r.re.test(s)) return;
+      if (r.set.mood) out.mood = r.set.mood;
+      if (r.set.motion) out.motion = r.set.motion;
+      if (r.set.palette) { out.palette = r.set.palette; out.custom = null; }
+      if (r.set.custom) { out.palette = null; out.custom = r.set.custom.slice(); }
+    });
+    return out;
+  }
+  // Terapkan hasil derive ke form Brief + state S (palet & loop ikut UI-nya).
+  function applyBriefAuto(source) {
+    var d = deriveBriefAuto($('briefNiche').value, $('briefSubject').value);
+    $('briefMood').value = d.mood;
+    $('briefMotion').value = d.motion;
+    if (d.custom) {
+      S.customPalette = d.custom.slice();
+      $('customColor1').value = d.custom[0]; $('customColor2').value = d.custom[1]; $('customColor3').value = d.custom[2];
+      $$('#paletteGrid .palette').forEach(function (x) { x.classList.remove('active'); });
+    } else {
+      S.palette = d.palette; S.customPalette = null;
+      $$('#paletteGrid .palette').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-palette') === d.palette); });
+    }
+    S.loop = d.loop;
+    $$('#loopSeg button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-loop') === d.loop); });
+    var palLabel = d.custom ? 'Pastel kustom' : (PALETTES[d.palette] || {}).label || d.palette;
+    log('Brief auto-isi (' + source + '): Mood ' + d.mood + ' · Gerak ' + d.motion + ' · Palet ' + palLabel + ' · Loop ' + d.loop + '.');
+    return d;
+  }
+
   function slugify(s) {
     return (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/-{2,}/g, '-') || 'rj-motion';
   }
@@ -1263,6 +1335,7 @@ self.onmessage = async function (e) {
       var m = currentMeta();
       var data = { niche: $('briefNiche').value, subject: $('briefSubject').value, mood: $('briefMood').value,
         motion: $('briefMotion').value, loop: S.loop, platform: $('briefPlatform').value, palette: S.palette,
+        customPalette: S.customPalette ? S.customPalette.slice() : null,
         prompt: $('briefPromptOut').value, title: m.title, description: m.description,
         keywords: m.keywords, category: m.category, filename: m.filename };
       localStorage.setItem('rjmotion_brief_v2', JSON.stringify(data));
@@ -1281,6 +1354,11 @@ self.onmessage = async function (e) {
       if (d.platform) $('briefPlatform').value = d.platform;
       if (d.loop) { S.loop = d.loop; $$('#loopSeg button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-loop') === d.loop); }); }
       if (d.palette) { S.palette = d.palette; $$('#paletteGrid .palette').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-palette') === d.palette); }); }
+      if (d.customPalette && d.customPalette.length === 3) {
+        S.customPalette = d.customPalette.slice();
+        $('customColor1').value = d.customPalette[0]; $('customColor2').value = d.customPalette[1]; $('customColor3').value = d.customPalette[2];
+        $$('#paletteGrid .palette').forEach(function (b) { b.classList.remove('active'); });
+      }
       if (d.prompt) $('briefPromptOut').value = d.prompt;
       if (d.title) $('metaTitle').value = d.title;
       if (d.description) $('metaDesc').value = d.description;
@@ -1988,8 +2066,9 @@ self.onmessage = async function (e) {
     }
     fillSpecs('helpAdobe', SPECS.adobe);
     fillSpecs('helpShutter', SPECS.shutterstock);
-    // muat brief tersimpan (bila ada)
-    if (loadBrief()) log('Brief tersimpan dimuat dari localStorage.');
+    // muat brief tersimpan (bila ada) — brief tersimpan menang atas auto-isi.
+    var savedBriefLoaded = !!loadBrief();
+    if (savedBriefLoaded) log('Brief tersimpan dimuat dari localStorage.');
     // Nama file default di topbar — jangan biarkan "PROYEK —" kosong.
     if (!$('metaFilename').value) $('metaFilename').value = currentFilenameBase() + '.mp4';
     refreshMetaUI();
@@ -2068,10 +2147,17 @@ self.onmessage = async function (e) {
         b.classList.add('active'); S.loop = b.getAttribute('data-loop');
       });
     });
+    // ---- BRIEF AUTO-ISI: ganti niche / subjek / 🎲 Acak -> mood, gerak,
+    // palet & loop terisi sendiri sesuai niche + kata kunci subjek. ----
+    $('briefNiche').addEventListener('change', function () { applyBriefAuto('niche'); });
+    $('briefSubject').addEventListener('change', function () { applyBriefAuto('subject'); });
     $('btnRandomSubject').addEventListener('click', function () {
       $('briefSubject').value = RANDOM_SUBJECTS[Math.floor(Math.random() * RANDOM_SUBJECTS.length)];
+      applyBriefAuto('acak');
     });
     $('btnBuildBrief').addEventListener('click', buildBrief);
+    // Auto-isi awal hanya bila tidak ada brief tersimpan (yang tersimpan menang).
+    if (!savedBriefLoaded) applyBriefAuto('init');
     $$('#briefTabs button').forEach(function (b) {
       b.addEventListener('click', function () {
         $$('#briefTabs button').forEach(function (x) { x.classList.remove('active'); });
