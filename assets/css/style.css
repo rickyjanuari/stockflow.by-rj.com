@@ -1,12 +1,17 @@
-/* RJ Motion — Stock Flow v2 (studio satu layar, ala CapCut/Premiere)
+/* RJ Motion — Stock Flow v2.1 (stage-first)
    Palet: latar tinta pekat #0B0F14, kartu #12181F, aksen lime #C6F135.
-   Tipografi: sans sistem tebal untuk judul, monospace untuk kode.
+   Lime HANYA untuk aksi utama + indikator status — state terpilih
+   memakai outline lime + fill permukaan sedikit lebih terang.
+   Tipografi: judul drawer 16px bold, judul seksi 12px uppercase +
+   tracking, label kontrol 13px, bantuan 12px muted.
    Layout desktop (1440x900+): satu layar tanpa scroll halaman —
-   topbar | rel kiri + panel alat | stage + editor | inspector kanan. */
+   topbar | rel ikon kiri | STAGE BESAR + editor | drawer overlay
+   (panel alat dari kiri, inspector dari kanan). */
 :root {
   --bg: #0B0F14;
   --card: #12181F;
   --card2: #171F28;
+  --sel: #232F3C;
   --line: #232E3B;
   --ink: #F2F5F7;
   --muted: #9AA7B4;
@@ -20,6 +25,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; height: 100%; }
+html { overflow-x: hidden; }
 body {
   background: var(--bg);
   color: var(--ink);
@@ -44,6 +50,7 @@ input[type="range"] { padding: 0; accent-color: var(--lime); }
 textarea { resize: vertical; font-family: var(--mono); font-size: 12px; line-height: 1.6; }
 h2, h3 { margin: 0 0 8px; font-weight: 800; letter-spacing: -0.01em; }
 h3 { font-size: 14px; margin-top: 16px; }
+.panel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .desc { font-size: 12px; color: var(--muted); }
 .dim { color: var(--muted); font-weight: 400; }
 code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding: 1px 5px; border-radius: 5px; }
@@ -62,6 +69,20 @@ code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding
 .btn.small { padding: 5px 9px; font-size: 12px; }
 .btn.block { width: 100%; padding: 11px; font-size: 14px; margin-top: 10px; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---------- tombol bantuan kecil (?) — pengganti paragraf helper ---------- */
+.help-dot {
+  margin-left: auto; flex: 0 0 auto;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--line);
+  font-size: 11px; font-weight: 800; line-height: 1;
+  padding: 0;
+}
+.help-dot:hover { color: var(--ink); border-color: var(--lime); }
+.mini-details { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.mini-details summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+.mini-details code { display: block; margin-top: 6px; padding: 8px; white-space: pre-wrap; word-break: break-word; }
 
 /* ---------- topbar ---------- */
 .topbar {
@@ -97,15 +118,29 @@ code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding
 }
 .lic-badge.lifetime { color: #0B0F14; background: var(--lime); border-color: var(--lime); }
 
-/* ---------- layout satu layar ---------- */
+/* ---------- layout stage-first: rel ikon + stage dominan ---------- */
 .layout {
   flex: 1 1 auto; min-height: 0;
+  position: relative;
   display: grid;
-  grid-template-columns: 56px 300px minmax(0, 1fr) 320px;
+  grid-template-columns: 56px minmax(0, 1fr);
   gap: 10px; padding: 10px;
 }
-.layout.tool-closed { grid-template-columns: 56px minmax(0, 1fr) 320px; }
-.layout.tool-closed .toolcol { display: none; }
+
+/* ---------- backdrop drawer (rel kiri tetap bisa diklik) ---------- */
+.drawer-backdrop {
+  position: absolute; top: 0; right: 0; bottom: 0; left: 66px;
+  z-index: 55; background: rgba(3, 5, 8, 0.55);
+  opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+}
+.drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+.drawer-close {
+  position: absolute; top: 8px; right: 8px; z-index: 3;
+  width: 26px; height: 26px; border-radius: 8px;
+  background: var(--card2); color: var(--muted);
+  border: 1px solid var(--line); font-size: 12px; font-weight: 800; line-height: 1; padding: 0;
+}
+.drawer-close:hover { color: var(--ink); border-color: var(--lime); }
 
 /* ---------- icon rail ---------- */
 .rail { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
@@ -117,13 +152,25 @@ code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding
 }
 .rail-btn span { font-size: 9px; font-weight: 800; letter-spacing: 0.02em; }
 .rail-btn:hover { border-color: var(--lime); color: var(--ink); }
-.rail-btn.active { background: var(--lime); color: #0B0F14; border-color: var(--lime); }
+.rail-btn.active { background: var(--sel); color: var(--ink); border-color: var(--lime); }
 .rail-collapse { margin-top: auto; }
 
-/* ---------- panel alat (kiri) ---------- */
-.toolcol { min-height: 0; min-width: 0; display: flex; }
+/* ---------- drawer kiri: panel alat (overlay, default tertutup) ---------- */
+.toolcol {
+  position: absolute; left: 66px; top: 10px; bottom: 10px; width: 320px;
+  z-index: 60; min-height: 0; min-width: 0; display: flex;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+  transform: translateX(calc(-100% - 24px));
+  visibility: hidden;
+  transition: transform 0.22s ease, visibility 0s linear 0.22s;
+  overflow: hidden;
+}
+.toolcol.open { transform: none; visibility: visible; transition: transform 0.22s ease, visibility 0s; }
 .tool-panel { display: none; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
 .tool-panel.active { display: block; }
+.toolcol .tool-panel { background: transparent; border: none; border-radius: 0; }
+.toolcol .panel-head { padding-right: 30px; }
 .panel, .stage-card, .config-card, .editor-strip {
   background: var(--card); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 14px;
@@ -131,9 +178,8 @@ code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding
 .panel-head { display: flex; align-items: baseline; gap: 8px; }
 .panel-head h2 { font-size: 16px; }
 .panel-sub { font-size: 12px; color: var(--muted); font-weight: 700; }
-.panel-note { font-size: 12px; color: var(--muted); margin: 6px 0 12px; }
 .field { margin-bottom: 12px; }
-.field > label { display: block; font-size: 12px; font-weight: 800; margin-bottom: 5px; letter-spacing: 0.02em; }
+.field > label { display: block; font-size: 13px; font-weight: 800; margin-bottom: 5px; letter-spacing: 0.02em; }
 .row-flex { display: flex; gap: 8px; flex-wrap: wrap; }
 .row-flex input { flex: 1; }
 .mini { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
@@ -143,21 +189,21 @@ code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding
 .warn-line.warn { color: var(--amber); }
 .warn-line.ok { color: var(--green); }
 
-/* ---------- segmented control & seg ---------- */
+/* ---------- segmented control & seg (terpilih = outline, bukan fill lime) ---------- */
 .seg { display: flex; gap: 4px; flex-wrap: wrap; }
 .seg button {
   flex: 1; background: var(--bg); color: var(--muted);
   border: 1px solid var(--line); border-radius: 8px;
   padding: 7px 6px; font-size: 12px; font-weight: 700; white-space: nowrap;
 }
-.seg button.active { background: var(--lime); color: #0B0F14; border-color: var(--lime); }
+.seg button.active { background: var(--sel); color: var(--ink); border-color: var(--lime); }
 .mode-seg { display: flex; gap: 4px; flex-wrap: wrap; }
 .mode-seg button {
   background: var(--bg); color: var(--muted);
   border: 1px solid var(--line); border-radius: 8px;
   padding: 7px 12px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
 }
-.mode-seg button.active { background: var(--lime); color: #0B0F14; border-color: var(--lime); }
+.mode-seg button.active { background: var(--sel); color: var(--ink); border-color: var(--lime); }
 
 /* ---------- brief ---------- */
 .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
@@ -175,7 +221,7 @@ code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding
   border: 1px solid var(--line); border-radius: 8px;
   padding: 7px 4px; font-size: 11px; font-weight: 800;
 }
-.brief-tabs button.active, .editor-tabs button.active { background: var(--lime); color: #0B0F14; border-color: var(--lime); }
+.brief-tabs button.active, .editor-tabs button.active { background: var(--sel); color: var(--ink); border-color: var(--lime); }
 .btab, .dtab, .mtab { display: none; }
 .btab.active, .mtab.active { display: block; }
 .dtab.active { display: flex; flex-direction: column; }
@@ -190,7 +236,7 @@ code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding
 
 /* ---------- kolom tengah: stage + editor ---------- */
 .centercol {
-  --ed-h: 35%;
+  --ed-h: 25%;
   display: flex; flex-direction: column;
   min-width: 0; min-height: 0;
 }
@@ -206,7 +252,7 @@ code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding
   display: flex; justify-content: center; align-items: center;
   flex: 1 1 auto; min-height: 0;
 }
-.stage canvas { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
+.stage canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
 .stage.checker {
   background-image: linear-gradient(45deg, #1a2230 25%, transparent 25%, transparent 75%, #1a2230 75%), linear-gradient(45deg, #1a2230 25%, transparent 25%, transparent 75%, #1a2230 75%);
   background-size: 24px 24px; background-position: 0 0, 12px 12px; background-color: #0d1219;
@@ -214,19 +260,26 @@ code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding
 .stage.green { background: #00B140; }
 .stage.blue { background: #0B3D91; }
 #gridCanvas.overlay { position: absolute; inset: 0; margin: auto; pointer-events: none; }
-.progress-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex: 0 0 auto; }
+
+/* ---------- kontrol stage mengambang di bawah video (hemat tinggi) ---------- */
+.stage-controls {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 26px 10px 8px;
+  background: linear-gradient(transparent, rgba(3, 5, 8, 0.85));
+}
+.progress-row { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
 .progress-row input { flex: 1; }
 .time-label { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
-.transport { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; flex: 0 0 auto; }
+.transport { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex: 0 0 auto; }
 .transport select { width: auto; flex: 0 1 auto; padding: 4px 6px; font-size: 12px; }
 .transport .btn.small { padding: 4px 8px; }
-.hint { font-size: 12px; color: var(--muted); margin-top: 8px; flex: 0 0 auto; }
 
-/* ---------- filmstrip / contact sheet ---------- */
+/* ---------- filmstrip / contact sheet (bisa dilipat) ---------- */
 .filmstrip-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 12px; flex: 0 0 auto; }
 .filmstrip-head b { font-size: 12px; letter-spacing: 0.06em; }
-.filmstrip-head .desc { flex: 1; }
 .filmstrip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; flex: 0 0 auto; }
+.stage-card.strip-collapsed .filmstrip { display: none; }
 .thumb { background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 4px; cursor: pointer; text-align: center; }
 .thumb:hover { border-color: var(--lime); }
 .thumb canvas { width: 100%; height: 56px; object-fit: cover; display: block; border-radius: 5px; background: #000; }
@@ -285,31 +338,42 @@ code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding
 .progress { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-top: 10px; }
 .progress div { height: 100%; width: 0; background: var(--lime); }
 
-/* ---------- inspector kanan ---------- */
+/* ---------- drawer kanan: inspector (overlay, default tertutup) ---------- */
 .inspector {
-  min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden;
+  position: absolute; right: 10px; top: 10px; bottom: 10px; width: 320px;
+  z-index: 60; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden;
   display: flex; flex-direction: column; gap: 10px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+  transform: translateX(calc(100% + 24px));
+  visibility: hidden;
+  transition: transform 0.22s ease, visibility 0s linear 0.22s;
+  padding: 10px;
 }
-.inspector.flash { outline: 2px solid var(--lime); outline-offset: -2px; border-radius: var(--radius); }
+.inspector.open { transform: none; visibility: visible; transition: transform 0.22s ease, visibility 0s; }
+.inspector.flash { outline: 2px solid var(--lime); outline-offset: -2px; }
+.inspector .config-card summary { padding-right: 30px; }
 .config-card { flex: 0 0 auto; }
-.config-card summary { font-weight: 800; font-size: 13px; cursor: pointer; letter-spacing: 0.02em; }
+.config-card summary {
+  font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+  cursor: pointer;
+}
 .config-card summary::-webkit-details-marker { display: none; }
+.manual { margin-top: 12px; }
+.manual summary {
+  font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--muted); cursor: pointer; margin-bottom: 8px;
+}
+.manual summary::-webkit-details-marker { display: none; }
+.manual summary:hover { color: var(--ink); }
 .platform-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .platform-grid button {
   background: var(--bg); color: var(--ink);
   border: 1px solid var(--line); border-radius: 9px;
   padding: 8px 4px; font-size: 12px; font-weight: 800;
 }
-.platform-grid button.active { background: var(--lime); color: #0B0F14; border-color: var(--lime); }
-.cfg-grid { display: grid; grid-template-columns: 1fr; gap: 0 16px; margin-top: 12px; }
-.preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.preset-grid button {
-  background: var(--bg); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 9px;
-  padding: 8px; font-size: 12px; font-weight: 800; text-align: left;
-}
-.preset-grid button small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
-.preset-grid button.active { border-color: var(--lime); box-shadow: 0 0 0 1px var(--lime); }
+.platform-grid button.active { background: var(--sel); color: var(--ink); border-color: var(--lime); }
+.cfg-grid { display: grid; grid-template-columns: 1fr; gap: 0 16px; margin-top: 4px; }
 .kv-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
 .kv {
   display: flex; justify-content: space-between; gap: 8px;
@@ -327,6 +391,7 @@ code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding
 
 /* ---------- QA panel ---------- */
 .qa-panel { flex: 0 0 auto; }
+.qa-panel .panel-head { padding-right: 30px; }
 .score-box { display: flex; gap: 12px; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 10px 0; }
 .score-num { font-size: 40px; font-weight: 900; font-family: var(--mono); line-height: 1; min-width: 74px; text-align: center; }
 .score-num.good { color: var(--green); }
@@ -374,7 +439,7 @@ code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding
   background: var(--bg); color: var(--muted); border: 1px solid var(--line);
   border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 800;
 }
-.mtabs button.active { background: var(--lime); color: #0B0F14; border-color: var(--lime); }
+.mtabs button.active { background: var(--sel); color: var(--ink); border-color: var(--lime); }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 .export-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
 .steps { font-size: 13px; padding-left: 18px; }
@@ -385,23 +450,22 @@ table.guide { width: 100%; border-collapse: collapse; font-size: 12px; margin: 1
 table.guide th, table.guide td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; }
 table.guide th { background: var(--bg); }
 
-/* ---------- layar pendek: sembunyikan hint (info sama ada di panel Kode + ?) ---------- */
-@media (max-height: 950px) {
-  .hint { display: none; }
-}
-
-/* ---------- layar kecil: kembali ke scroll halaman ---------- */
+/* ---------- layar kecil: kembali ke scroll halaman, drawer jadi bottom sheet ---------- */
 @media (max-width: 1100px) {
   body { overflow-y: auto; height: auto; min-height: 100vh; }
   .layout { display: flex; flex-direction: column; overflow: visible; }
   .rail { flex-direction: row; overflow-x: auto; }
   .rail-btn { flex: 1; min-width: 64px; }
   .rail-collapse { margin-top: 0; }
-  .toolcol { display: block; overflow: visible; }
-  .tool-panel { max-height: none; }
+  .toolcol, .inspector {
+    position: fixed; left: 0; right: 0; top: auto; bottom: 0;
+    width: auto; max-height: 72vh;
+    transform: translateY(105%);
+  }
+  .toolcol.open, .inspector.open { transform: none; }
+  .drawer-backdrop { position: fixed; inset: 0; left: 0; }
   .centercol { --ed-h: 320px; }
   .stage { min-height: 300px; }
-  .inspector { overflow: visible; }
   .cfg-grid { grid-template-columns: 1fr; }
   .platform-grid { grid-template-columns: repeat(3, 1fr); }
 }

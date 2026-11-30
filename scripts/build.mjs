@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Build Stock Flow v2 -> dist/ (deploy-ready, tetap vanilla).
-//  - JS (config.js + examples.js + app.js, urutan muat dipertahankan)
+//  - JS (config.js + examples.js + prompt-ai.js + app.js, urutan muat dipertahankan)
 //    di-minify + obfuscasi ringan (rename variabel lokal, hapus komentar)
 //    via esbuild, lalu digabung jadi SATU bundle: assets/js/bundle.js.
 //  - CSS di-minify via esbuild -> assets/css/style.css.
-//  - index.html disalin, 3 tag <script> lokal diganti 1 tag bundle.
+//  - index.html disalin, 4 tag <script> lokal diganti 1 tag bundle.
 //    Tag CDN (JSZip, mp4-muxer) tetap apa adanya.
 //  - TIDAK ikut ke dist/: source map, README, AUDIT-v2.md,
 //    v1-backup-2026-11-30/, file contoh mentah, scripts/, package.json.
@@ -31,7 +31,7 @@ try {
   process.exit(1);
 }
 
-const JS_FILES = ['assets/js/config.js', 'assets/js/examples.js', 'assets/js/app.js'];
+const JS_FILES = ['assets/js/config.js', 'assets/js/examples.js', 'assets/js/prompt-ai.js', 'assets/js/app.js'];
 
 async function main() {
   await rm(dist, { recursive: true, force: true });
@@ -64,13 +64,14 @@ async function main() {
   const tags = [
     '<script src="assets/js/config.js"></script>',
     '<script src="assets/js/examples.js"></script>',
+    '<script src="assets/js/prompt-ai.js"></script>',
     '<script src="assets/js/app.js"></script>',
   ];
   for (const t of tags) {
     if (!html.includes(t)) throw new Error('tag script tidak ditemukan di index.html: ' + t);
   }
   html = html.replace(tags[0], '<script src="assets/js/bundle.js"></script>');
-  html = html.replace(tags[1] + '\n', '').replace(tags[2] + '\n', '');
+  html = html.replace(tags[1] + '\n', '').replace(tags[2] + '\n', '').replace(tags[3] + '\n', '');
   await writeFile(join(dist, 'index.html'), html, 'utf8');
 
   // Laporan + verifikasi isi dist

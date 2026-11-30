@@ -1,9 +1,11 @@
-/* RJ Motion — Stock Flow v2. Semua logika lokal di browser.
-   Studio SATU LAYAR (ala CapCut/Premiere): rel kiri (Brief / Kode /
-   Aset / Layer / Bulk) + stage tengah + editor bawah yang selalu
-   terlihat + inspector kanan (Config + Stock Score + QA). Tanpa
-   stepper: tombol topbar "Render & Periksa" merender lalu langsung
-   menjalankan QA; "Ekspor" membuka modal ekspor.
+/* RJ Motion — Stock Flow v2.1. Semua logika lokal di browser.
+   Studio STAGE-FIRST: stage besar dominan di tengah + editor bawah
+   yang selalu terlihat; panel alat kiri (Brief / Kode / Aset / Layer /
+   Bulk) dan inspector kanan (Config + Stock Score + QA) menjadi DRAWER
+   OVERLAY (default tertutup, dibuka lewat rel / topbar, tutup dengan
+   Esc, X, atau klik backdrop). Tanpa stepper: tombol topbar
+   "Render & Periksa" merender lalu langsung menjalankan QA; "Ekspor"
+   membuka modal ekspor.
    Jujur soal batas browser: MP4 via MediaRecorder (fallback WebM bila
    video/mp4 tidak didukung), ProRes 4444 asli TIDAK bisa dibuat di
    browser — MOV Alpha di sini = WebM VP9 alpha, atau PNG SEQ untuk
@@ -38,12 +40,6 @@
     platform: 'adobe', qa: null, brief: null
   };
   var BITRATES = { 720: 8, 1080: 25, 1440: 45, 2160: 80 };
-  var PRESETS = {
-    hd:  { w: 1280, h: 720,  br: 8 },
-    fhd: { w: 1920, h: 1080, br: 25 },
-    qhd: { w: 2560, h: 1440, br: 45 },
-    uhd: { w: 3840, h: 2160, br: 80 }
-  };
   var ALLOWED_FPS = [23.98, 24, 25, 29.97, 30, 48, 50, 59.94, 60];
 
   /* ---------------- log ---------------- */
@@ -92,37 +88,60 @@
     if (S.format !== 'mp4') { S.format = 'mp4'; syncFormatUI(); log('Free: format dibatasi ke MP4.'); }
   }
 
-  /* ---------------- modal & panel alat (studio satu layar) ---------------- */
+  /* ---------------- modal & drawer (stage-first) ---------------- */
   function openModal(id) { $(id).classList.add('open'); }
   function closeModal(id) { $(id).classList.remove('open'); }
+  // Backdrop dipakai bersama drawer kiri + drawer kanan.
+  function syncBackdrop() {
+    var open = ($('toolcol') && $('toolcol').classList.contains('open')) ||
+      ($('panelQA') && $('panelQA').classList.contains('open'));
+    var bd = $('drawerBackdrop');
+    if (bd) bd.classList.toggle('open', !!open);
+  }
+  function closeDrawers() { closeToolPanel(); closeInspector(); }
   // Peta panel alat kiri: brief | code | assets | layers | bulk.
   var TOOL_PANELS = { brief: 'panelBrief', code: 'panel-code', assets: 'panel-assets', layers: 'panel-layers', bulk: 'panel-bulk' };
   function openToolPanel(name) {
     var id = TOOL_PANELS[name]; if (!id) return;
     $$('.tool-panel').forEach(function (p) { p.classList.remove('active'); });
     var el = $(id); if (el) el.classList.add('active');
-    $('layout').classList.remove('tool-closed');
+    $('toolcol').classList.add('open');
+    syncBackdrop();
     $$('#rail .rail-btn[data-toolpanel]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-toolpanel') === name); });
   }
   function closeToolPanel() {
-    $('layout').classList.add('tool-closed');
+    var tc = $('toolcol'); if (tc) tc.classList.remove('open');
     $$('#rail .rail-btn[data-toolpanel]').forEach(function (b) { b.classList.remove('active'); });
+    syncBackdrop();
   }
   function toggleToolPanel(name) {
     var el = $(TOOL_PANELS[name]);
-    if (el && el.classList.contains('active') && !$('layout').classList.contains('tool-closed')) closeToolPanel();
+    if (el && el.classList.contains('active') && $('toolcol').classList.contains('open')) closeToolPanel();
     else openToolPanel(name);
   }
+  // Drawer kanan: inspector (Config + Stock Score + QA), default tertutup.
+  function openInspector() {
+    var qa = $('panelQA'); if (!qa) return;
+    qa.classList.add('open'); syncBackdrop();
+  }
+  function closeInspector() {
+    var qa = $('panelQA'); if (qa) qa.classList.remove('open');
+    syncBackdrop();
+  }
+  function toggleInspector() {
+    var qa = $('panelQA'); if (!qa) return;
+    if (qa.classList.contains('open')) closeInspector(); else openInspector();
+  }
   // setStep dipertahankan sebagai API lama (dipakai qaFixes + btnGoExport):
-  // 1 = panel Brief, 2 = panel Kode + fokus editor, 3 = sorot inspector QA,
-  // 4 = buka modal Ekspor.
+  // 1 = drawer Brief, 2 = drawer Kode + fokus editor, 3 = buka drawer QA
+  // (inspector kanan) + sorot, 4 = buka modal Ekspor.
   function setStep(n) {
     S.step = n;
     if (n === 1) { openToolPanel('brief'); var bs = $('briefSubject'); if (bs) bs.focus(); }
     else if (n === 2) { openToolPanel('code'); var ed = $('codeEditor'); if (ed) ed.focus(); }
-    else if (n === 3) { var qa = $('panelQA'); if (qa) { qa.classList.add('flash'); setTimeout(function () { qa.classList.remove('flash'); }, 900); } }
+    else if (n === 3) { openInspector(); var qa = $('panelQA'); if (qa) { qa.classList.add('flash'); setTimeout(function () { qa.classList.remove('flash'); }, 900); } }
     else if (n === 4) { syncExportUI(); openModal('modalExport'); }
-    log('Panel ' + n + ' dipilih (studio satu layar).');
+    log('Panel ' + n + ' dipilih (stage-first).');
   }
   // Drawer editor lama sudah tidak ada — editor kini strip bawah yang
   // selalu terlihat. Fungsi-fungsi ini dipertahankan sebagai alias.
@@ -136,6 +155,13 @@
       if (!res) { log('Render & Periksa dibatalkan (tidak ada hasil render).'); return; }
       log('Render selesai — menjalankan Stock Score…');
       runQA();
+      // contact sheet dibuka otomatis setelah render, supaya 5 frame hasil bisa langsung diperiksa
+      var card = document.querySelector('.stage-card');
+      if (card && card.classList.contains('strip-collapsed')) {
+        card.classList.remove('strip-collapsed');
+        var bt = $('btnToggleStrip');
+        if (bt) { bt.textContent = '▾'; bt.title = 'Lipat / tampilkan contact sheet'; }
+      }
     });
   }
 
@@ -1815,6 +1841,29 @@ self.onmessage = async function (e) {
           step('qa_blank', qa2 ? { score: qa2.score, verdict: qa2.verdict, fails: qa2.checks.filter(function (c) { return c.status === 'fail'; }).map(function (c) { return c.id; }) } : null);
           // 3b) Bobot pass maksimal QA harus 100 (dulu 97).
           step('qa_maxweight', { maxWeight: qaMaxWeight(), weights: QA_WEIGHTS });
+          // 3c) Prompt AI: modal 4 tab menghasilkan prompt + variasi scene=1.
+          (function () {
+            var paOk = !!window.RJ_PROMPT_AI;
+            var lens = {};
+            if (paOk) {
+              $('btnPromptAI').click();
+              lens.modalOpen = $('modalPromptAI').classList.contains('open');
+              lens.template = $('paOutTemplate').value;
+              lens.single = $('psOut').value;
+              lens.icon = $('piOut').value;
+              lens.footage = $('pfOut').value;
+              $('psScenes').value = '1'; $('psBg').value = 'transparent';
+              $('psScenes').dispatchEvent(new Event('input', { bubbles: true }));
+              lens.singleScene1 = $('psOut').value;
+              closeModal('modalPromptAI');
+            }
+            step('promptai', { loaded: paOk, modalOpen: !!lens.modalOpen,
+              templateLen: (lens.template || '').length, templateHasPro: (lens.template || '').indexOf('ATURAN KUALITAS PRO') !== -1,
+              singleLen: (lens.single || '').length, singleHasQuality: (lens.single || '').indexOf('KUALITAS VIDEO') !== -1,
+              singleScene1Line: (lens.singleScene1 || '').indexOf('Jika jumlah scene hanya 1') !== -1,
+              iconLen: (lens.icon || '').length, iconHasConfig: (lens.icon || '').indexOf('ICON_COUNT:') !== -1,
+              footageLen: (lens.footage || '').length, footageHasConfig: (lens.footage || '').indexOf('FORMAT:') !== -1 });
+          })();
           // 4) Render pembanding 2 dtk 1280x720 30fps dari draw-v3 (Turbo)
           S.code = window.RJ_EXAMPLES.newYear2027; setMode('canvas');
           S.duration = 2; $('durationRange').value = 2;
@@ -1960,6 +2009,10 @@ self.onmessage = async function (e) {
       b.addEventListener('click', function () { toggleToolPanel(b.getAttribute('data-toolpanel')); });
     });
     $('btnCollapsePanel').addEventListener('click', closeToolPanel);
+    $('btnCloseTool').addEventListener('click', closeToolPanel);
+    $('btnToggleInspector').addEventListener('click', toggleInspector);
+    $('btnCloseInspector').addEventListener('click', closeInspector);
+    $('drawerBackdrop').addEventListener('click', closeDrawers);
     $('btnFocusEditor').addEventListener('click', function () { $('codeEditor').focus(); });
 
     // ---- TAB EDITOR BAWAH: Kode / Konsol-Log ----
@@ -2123,6 +2176,12 @@ self.onmessage = async function (e) {
     $('gridColor').addEventListener('change', function (e) { S.grid.color = e.target.value; drawGridOverlay(); });
     $('gridOpacity').addEventListener('change', function (e) { S.grid.opacity = parseFloat(e.target.value); drawGridOverlay(); });
     document.addEventListener('keydown', function (e) {
+      // Esc menutup drawer / modal — berlaku juga dari dalam input.
+      if (e.key === 'Escape') {
+        var anyModal = $$('.modal-back.open');
+        if (anyModal.length) { anyModal.forEach(function (m) { m.classList.remove('open'); }); return; }
+        closeDrawers(); return;
+      }
       // Ctrl/Cmd+Enter berlaku juga dari dalam editor/textarea.
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); renderAndCheck(); return; }
       var tag = (e.target.tagName || '').toLowerCase();
@@ -2137,18 +2196,17 @@ self.onmessage = async function (e) {
       log('Grid ' + (S.grid.on ? 'aktif (' + S.grid.mode + ').' : 'nonaktif.'));
     }
     $('btnRefreshStrip').addEventListener('click', function () { refreshFilmstrip(); log('Contact sheet diperbarui.'); });
-
-    // ---- CONFIG ----
-    $$('[data-preset]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        $$('[data-preset]').forEach(function (x) { x.classList.remove('active'); });
-        b.classList.add('active');
-        var p = PRESETS[b.getAttribute('data-preset')];
-        setRes(p.h);
-        $$('#resSeg button').forEach(function (x) { x.classList.toggle('active', parseInt(x.getAttribute('data-res'), 10) === p.h); });
-        log('Preset: ' + b.getAttribute('data-preset').toUpperCase() + ' (' + p.w + '×' + p.h + ', ' + p.br + ' Mbps).');
-      });
+    $('btnToggleStrip').addEventListener('click', function () {
+      var card = document.querySelector('.stage-card');
+      var collapsed = card.classList.toggle('strip-collapsed');
+      $('btnToggleStrip').textContent = collapsed ? '▸' : '▾';
+      $('btnToggleStrip').title = collapsed ? 'Tampilkan contact sheet' : 'Lipat / tampilkan contact sheet';
+      log('Contact sheet ' + (collapsed ? 'dilipat.' : 'ditampilkan.'));
     });
+
+    // ---- CONFIG (preset resolusi sudah digabung ke seg Resolusi;
+    // [data-preset] dihapus dari HTML — preset platform di
+    // applyPlatformPreset tetap menyinkronkan seg Resolusi) ----
     $$('#ratioSeg button').forEach(function (b) {
       b.addEventListener('click', function () {
         $$('#ratioSeg button').forEach(function (x) { x.classList.remove('active'); });
@@ -2227,6 +2285,226 @@ self.onmessage = async function (e) {
     $('bulkTxtFiles').addEventListener('change', refreshBulkFileList);
     $('bulkZipFile').addEventListener('change', refreshBulkFileList);
     $('btnBulkStart').addEventListener('click', runBulk);
+
+    // ---- PROMPT AI (modal 4 tab: template / single / icon / footage) ----
+    // Builder + data ada di window.RJ_PROMPT_AI (assets/js/prompt-ai.js).
+    var PA = window.RJ_PROMPT_AI || null;
+    function paFillSelect(id, arr, selected) {
+      var el = $(id); if (!el) return;
+      el.innerHTML = '';
+      arr.forEach(function (v) {
+        var o = document.createElement('option');
+        o.value = v; o.textContent = v;
+        if (selected != null && String(v) === String(selected)) o.selected = true;
+        el.appendChild(o);
+      });
+    }
+    function paFillBg(id, selected) {
+      var el = $(id); if (!el) return;
+      el.innerHTML = '';
+      PA.BG_OPTIONS.forEach(function (b) {
+        var o = document.createElement('option');
+        o.value = b.id; o.textContent = b.label;
+        if (b.id === selected) o.selected = true;
+        el.appendChild(o);
+      });
+    }
+    function paFillCount() {
+      var el = $('piCount'); el.innerHTML = '';
+      PA.ICON_COUNTS.forEach(function (c) {
+        var o = document.createElement('option');
+        o.value = String(c.n); o.textContent = c.label;
+        if (c.n === 1) o.selected = true;
+        el.appendChild(o);
+      });
+    }
+    function paFillChips(id, arr, cls) {
+      var el = $(id); el.innerHTML = '';
+      arr.forEach(function (v) {
+        var lab = document.createElement('label');
+        var c = document.createElement('input');
+        c.type = 'checkbox'; c.className = cls; c.value = v;
+        lab.appendChild(c); lab.appendChild(document.createTextNode(v));
+        el.appendChild(lab);
+      });
+    }
+    function paRatio(group) {
+      var b = document.querySelector('.pa-ratio[data-pa-ratio-group="' + group + '"] button.active');
+      return b ? b.getAttribute('data-ratio') : '16:9';
+    }
+    function paChecked(containerId) {
+      return $$('#' + containerId + ' input:checked').map(function (c) { return c.value; });
+    }
+    function paBuildTemplate() {
+      var out = PA.buildTemplate({
+        tema: $('paTheme').value, duration: $('paDuration').value, scenes: $('paScenes').value,
+        style: $('paStyle').value, ratio: paRatio('template'), resHeight: $('paRes').value,
+        bg: $('paBg').value
+      });
+      $('paOutTemplate').value = out; return out;
+    }
+    function paBuildSingle() {
+      var out = PA.buildSingle({
+        tema: $('psTheme').value, konsep: $('psKonsep').value, duration: $('psDuration').value,
+        scenes: $('psScenes').value, style: $('psStyle').value, ratio: paRatio('single'),
+        resHeight: S.height, bg: $('psBg').value
+      });
+      $('psOut').value = out; return out;
+    }
+    function paBuildIcon() {
+      var out = PA.buildIcon({
+        icon: $('piIcon').value, style: $('piStyle').value, anim: $('piAnim').value,
+        count: $('piCount').value, loop: $('piLoop').value, palette: $('piPalette').value,
+        accents: paChecked('piAccents'), duration: $('piDuration').value,
+        ratio: paRatio('icon'), resHeight: S.height, bg: $('piBg').value
+      });
+      $('piOut').value = out; return out;
+    }
+    function paBuildFootage() {
+      var out = PA.buildFootage({
+        tema: $('pfTheme').value, type: $('pfType').value, camera: $('pfCamera').value,
+        mood: $('pfMood').value, speed: $('pfSpeed').value, density: $('pfDensity').value,
+        palette: $('pfPalette').value, fx: paChecked('pfFx'), duration: $('pfDuration').value,
+        ratio: paRatio('footage'), resHeight: S.height, bg: $('pfBg').value
+      });
+      $('pfOut').value = out; return out;
+    }
+    function paBuildAll() {
+      if (!PA) return;
+      paBuildTemplate(); paBuildSingle(); paBuildIcon(); paBuildFootage();
+    }
+    // Terapkan pengaturan prompt ke studio aktif (durasi, rasio, resolusi, format).
+    function paApplySync(s) {
+      $$('#ratioSeg button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-ratio') === s.ratio); });
+      $$('#resSeg button').forEach(function (b) { b.classList.toggle('active', parseInt(b.getAttribute('data-res'), 10) === s.resHeight); });
+      setRes(s.resHeight);
+      S.duration = s.duration; $('durationRange').value = s.duration; syncConfigUI();
+      S.format = s.format; syncFormatUI();
+      enforceFreeLimits();
+      drawPreview();
+    }
+    function paCopy(outId, statusId, sync) {
+      var txt = $(outId).value;
+      if (!txt) return;
+      var done = function () {
+        var st = $(statusId);
+        st.textContent = 'BERHASIL DISALIN!';
+        setTimeout(function () { st.textContent = ''; }, 2500);
+        paApplySync(sync);
+        log('Prompt AI disalin (' + txt.length + ' karakter). Pengaturan studio disinkronkan: ' + sync.duration + ' dtk · ' + sync.ratio + ' · ' + sync.resHeight + 'p · ' + sync.format.toUpperCase() + '.');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(function () { $(outId).select(); document.execCommand('copy'); done(); });
+      else { $(outId).select(); document.execCommand('copy'); done(); }
+    }
+    function paSyncTemplate() { return PA.syncFromPrompt({ duration: $('paDuration').value, ratio: paRatio('template'), resHeight: $('paRes').value, bg: $('paBg').value }); }
+    function paSyncSingle() { return PA.syncFromPrompt({ duration: $('psDuration').value, ratio: paRatio('single'), resHeight: S.height, bg: $('psBg').value }); }
+    function paSyncIcon() { return PA.syncFromPrompt({ duration: $('piDuration').value, ratio: paRatio('icon'), resHeight: S.height, bg: $('piBg').value }); }
+    function paSyncFootage() { return PA.syncFromPrompt({ duration: $('pfDuration').value, ratio: paRatio('footage'), resHeight: S.height, bg: $('pfBg').value }); }
+    // Dropdown preset spesifik: hanya kategori terverifikasi yang punya daftar.
+    function paRefreshPick(kind) {
+      var catEl = kind === 'theme' ? $('paThemeCat') : $('paStyleCat');
+      var pickEl = kind === 'theme' ? $('paThemePick') : $('paStylePick');
+      var noteEl = kind === 'theme' ? $('paThemeNote') : $('paStyleNote');
+      var presets = kind === 'theme' ? PA.THEME_PRESETS : PA.STYLE_PRESETS;
+      var list = presets[catEl.value] || [];
+      pickEl.innerHTML = '';
+      var ph = document.createElement('option');
+      ph.value = '';
+      ph.textContent = list.length ? '— Pilih preset —' : '— Belum ada preset terverifikasi —';
+      pickEl.appendChild(ph);
+      list.forEach(function (v) { var o = document.createElement('option'); o.value = v; o.textContent = v; pickEl.appendChild(o); });
+      noteEl.textContent = list.length ? '' : 'Preset kategori ini belum terverifikasi — ketik bebas di kolom di atas.';
+    }
+    // Cari preset: substring, maks 5 hasil, klik hasil mengisi field.
+    function paWireSearch(searchId, resultsId, getList, onPick) {
+      var s = $(searchId), box = $(resultsId);
+      s.addEventListener('input', function () {
+        var list = getList();
+        var hits = PA.searchPresets(list, s.value);
+        box.innerHTML = '';
+        if (!s.value.trim()) { box.classList.remove('open'); return; }
+        if (!list.length) {
+          var n = document.createElement('div'); n.className = 'pa-note';
+          n.textContent = 'Preset kategori ini belum terverifikasi — ketik bebas di kolom di atas.';
+          box.appendChild(n);
+        } else if (!hits.length) {
+          var n2 = document.createElement('div'); n2.className = 'pa-note';
+          n2.textContent = 'Tidak ada preset yang cocok.';
+          box.appendChild(n2);
+        } else {
+          hits.forEach(function (h) {
+            var b = document.createElement('button'); b.type = 'button'; b.textContent = h;
+            b.addEventListener('click', function () { onPick(h); box.classList.remove('open'); s.value = ''; });
+            box.appendChild(b);
+          });
+        }
+        box.classList.add('open');
+      });
+      document.addEventListener('click', function (e) {
+        if (e.target !== s && !box.contains(e.target)) box.classList.remove('open');
+      });
+    }
+    if (PA) {
+      paFillSelect('paThemeCat', PA.THEME_CATEGORIES, 'Business & Finance');
+      paFillSelect('paStyleCat', PA.STYLE_CATEGORIES, 'Vector & Flat Design');
+      paFillSelect('paDuration', PA.DURATIONS.map(String), '10');
+      paFillSelect('piDuration', PA.ICON_DURATIONS.map(String), '10');
+      paFillSelect('pfDuration', PA.ICON_DURATIONS.map(String), '10');
+      paFillSelect('piStyle', PA.ICON_STYLES, 'Flat');
+      paFillSelect('piAnim', PA.ICON_ANIMS, 'Bounce');
+      paFillCount();
+      paFillSelect('piLoop', PA.LOOP_MODES, 'Seamless loop');
+      paFillSelect('piPalette', PA.PALETTES, 'Bebas / pilihan AI');
+      paFillSelect('pfType', PA.FOOTAGE_TYPES, 'Aurora / Langit Malam');
+      paFillSelect('pfCamera', PA.CAMERA_MOVES, 'Slow zoom in');
+      paFillSelect('pfMood', PA.MOODS, 'Calm & elegan');
+      paFillSelect('pfSpeed', PA.SPEEDS, 'Lambat');
+      paFillSelect('pfDensity', PA.DENSITIES, 'Sedang (seimbang)');
+      paFillSelect('pfPalette', PA.PALETTES, 'Bebas / pilihan AI');
+      paFillBg('paBg', 'ai'); paFillBg('psBg', 'ai'); paFillBg('piBg', 'transparent'); paFillBg('pfBg', 'dark');
+      paFillChips('piAccents', PA.ICON_ACCENTS, 'pa-accent');
+      paFillChips('pfFx', PA.FX_LAYERS, 'pa-fx');
+      paRefreshPick('theme'); paRefreshPick('style');
+      $('paThemeCat').addEventListener('change', function () { paRefreshPick('theme'); paBuildAll(); });
+      $('paStyleCat').addEventListener('change', function () { paRefreshPick('style'); paBuildAll(); });
+      $('paThemePick').addEventListener('change', function () { if (this.value) { $('paTheme').value = this.value; paBuildAll(); } });
+      $('paStylePick').addEventListener('change', function () { if (this.value) { $('paStyle').value = this.value; paBuildAll(); } });
+      paWireSearch('paThemeSearch', 'paThemeResults', function () { return PA.THEME_PRESETS[$('paThemeCat').value] || []; }, function (h) { $('paTheme').value = h; $('paThemePick').value = h; paBuildAll(); });
+      paWireSearch('paStyleSearch', 'paStyleResults', function () { return PA.STYLE_PRESETS[$('paStyleCat').value] || []; }, function (h) { $('paStyle').value = h; $('paStylePick').value = h; paBuildAll(); });
+      $$('#promptAiTabs button').forEach(function (b) {
+        b.addEventListener('click', function () {
+          $$('#promptAiTabs button').forEach(function (x) { x.classList.remove('active'); });
+          b.classList.add('active');
+          $$('#modalPromptAI .mtab').forEach(function (m) { m.classList.remove('active'); });
+          $('ptab-' + b.getAttribute('data-ptab')).classList.add('active');
+          paBuildAll();
+        });
+      });
+      $$('.pa-ratio button').forEach(function (b) {
+        b.addEventListener('click', function () {
+          $$('button', b.parentElement).forEach(function (x) { x.classList.remove('active'); });
+          b.classList.add('active'); paBuildAll();
+        });
+      });
+      $$('[data-ps-dur]').forEach(function (b) {
+        b.addEventListener('click', function () { $('psDuration').value = b.getAttribute('data-ps-dur'); paBuildAll(); });
+      });
+      $$('#modalPromptAI input, #modalPromptAI select').forEach(function (el) {
+        el.addEventListener('input', paBuildAll);
+        el.addEventListener('change', paBuildAll);
+      });
+      $('paCopyTemplate').addEventListener('click', function () { paBuildTemplate(); paCopy('paOutTemplate', 'paStatusTemplate', paSyncTemplate()); });
+      $('psCopy').addEventListener('click', function () { paBuildSingle(); paCopy('psOut', 'psStatus', paSyncSingle()); });
+      $('piCopy').addEventListener('click', function () { paBuildIcon(); paCopy('piOut', 'piStatus', paSyncIcon()); });
+      $('pfCopy').addEventListener('click', function () { paBuildFootage(); paCopy('pfOut', 'pfStatus', paSyncFootage()); });
+      paBuildAll();
+    } else {
+      log('Prompt AI: prompt-ai.js tidak termuat — modal Prompt AI tidak aktif.');
+    }
+    $('btnPromptAI').addEventListener('click', function () {
+      if (!PA) { alert('Prompt AI tidak termuat (prompt-ai.js).'); return; }
+      paBuildAll(); openModal('modalPromptAI');
+    });
 
     // ---- MODAL LAIN ----
     $('btnHelp').addEventListener('click', function () { openModal('modalHelp'); });
