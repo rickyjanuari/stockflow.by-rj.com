@@ -136,6 +136,26 @@ check('countdown-loop-nonloop', s.loop === 'non-loop', s);
 check('countdown-mood-festive', s.mood === 'festive', s);
 check('countdown-palette-gold', s.palette === 'gold', s);
 
+// 6) PROMPT AI Template: preset New Year 2027 buatan Stock Flow
+check('buka-modal-promptai', (await click('#btnPromptAI')) === 'ok');
+await sleep(600);
+await evalJs(setField('paThemeCat', 'Holidays & Celebrations'));
+await sleep(300);
+const holidayOpts = await evalJs(`Array.from(document.getElementById('paThemePick').options).map(o=>o.value).filter(Boolean)`);
+check('preset-holidays-10', Array.isArray(holidayOpts) && holidayOpts.length === 10, { n: Array.isArray(holidayOpts) ? holidayOpts.length : holidayOpts });
+check('preset-holidays-isi-v2', Array.isArray(holidayOpts) && holidayOpts.includes('Papercraft Winter Village') && holidayOpts.includes('Constellation World Map'));
+check('preset-holidays-note-sf', (await evalJs(`document.getElementById('paThemeNote').textContent`)).includes('buatan Stock Flow'));
+await evalJs(setField('paThemePick', 'Papercraft Winter Village'));
+await sleep(300);
+check('preset-tema-terisi', (await evalJs(`document.getElementById('paTheme').value`)) === 'Papercraft Winter Village');
+check('preset-prompt-isi-tema', (await evalJs(`document.getElementById('paOutTemplate').value`)).includes('Papercraft Winter Village'));
+// Business & Finance tetap 19 preset terverifikasi, tanpa preset SF
+await evalJs(setField('paThemeCat', 'Business & Finance'));
+await sleep(300);
+const bizOpts = await evalJs(`Array.from(document.getElementById('paThemePick').options).map(o=>o.value).filter(Boolean)`);
+check('preset-business-19', Array.isArray(bizOpts) && bizOpts.length === 19, { n: Array.isArray(bizOpts) ? bizOpts.length : bizOpts });
+check('preset-business-tanpa-sf', Array.isArray(bizOpts) && !bizOpts.includes('Papercraft Winter Village'));
+
 check('console-error-0', consoleErrors.length === 0, { errors: consoleErrors.slice(0, 3) });
 
 const passed = results.checks.filter((c) => c.pass).length;

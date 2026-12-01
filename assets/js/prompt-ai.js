@@ -45,6 +45,32 @@
   PA.THEME_PRESETS = {
     'Business & Finance': ['Business', 'Finance', 'Investment', 'Banking', 'Digital Payment', 'Cryptocurrency', 'Blockchain', 'Stock Market', 'Trading Dashboard', 'Tax & Accounting', 'Invoice & Payment', 'Business Growth', 'Startup', 'Teamwork', 'Corporate Presentation', 'Remote Work', 'Office Workflow', 'Project Management', 'Productivity']
   };
+  // Preset BUATAN STOCK FLOW (BUKAN dari situs asli): 10 konsep New Year 2027 v2,
+  // ditulis ulang setelah Prompt 1 v1 ditolak Adobe ("Similar content").
+  // Tiap konsep beda dari yang lain di setting, palet, komposisi, dan skenario.
+  // Sumber: ~/workspace/loncengstock-newyear-10-prompts-v2/PROMPTS.md
+  PA.THEME_PRESETS_SF = {
+    'Holidays & Celebrations': [
+      'Aurora Fireworks Over Frozen Lake',
+      '2027 Dissolves Into Fireworks',
+      'Papercraft Winter Village',
+      'Champagne Bubbles Macro',
+      'Snowfall Through Pine Forest at Dawn',
+      'Neon Countdown Tunnel',
+      'Sky Lanterns Over Rice Terraces',
+      'Clock Tower Under Giant Moon',
+      'Gift Boxes Flat Lay',
+      'Constellation World Map'
+    ]
+  };
+  // Daftar tema gabungan: preset terverifikasi situs asli + preset buatan Stock Flow.
+  PA.themeList = function (cat) {
+    return (PA.THEME_PRESETS[cat] || []).concat(PA.THEME_PRESETS_SF[cat] || []);
+  };
+  // Apakah sebuah preset tema adalah buatan Stock Flow (bukan situs asli)?
+  PA.isSfTheme = function (cat, name) {
+    return (PA.THEME_PRESETS_SF[cat] || []).indexOf(name) !== -1;
+  };
   PA.STYLE_CATEGORIES = ['Vector & Flat Design', 'Corporate & Minimal', 'Gradients & Backdrops', 'Modern UI & 3D Glass', 'Cyber, Tech & AI HUD', 'High Contrast & Retro', 'Textures & Materials', 'Industry & Motion Niches', 'Green Screen & Transparent'];
   PA.STYLE_PRESETS = {
     'Vector & Flat Design': ['Flat Vector', 'Modern Flat Vector', 'Bold Vector', 'Minimal Vector', 'Premium Vector', 'Line Art', 'Outline Style', 'Monoline', 'Thick Stroke', 'Doodle Style', 'Hand Drawn', 'Cartoon Vector', 'Cute Rounded', 'Playful Colorful', 'Pastel Soft']

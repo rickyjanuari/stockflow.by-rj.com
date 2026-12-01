@@ -1129,6 +1129,10 @@ self.onmessage = async function (e) {
      palet pastel kustom. "Emerald Aurora Flow" -> dreamy, flowing waves, aurora.
      Murni (tanpa DOM) supaya bisa diuji: deriveBriefAuto(niche, subject). */
   var PASTEL_CUSTOM = ['#FBCFE8', '#BFDBFE', '#FDE68A'];
+  // Palet kustom untuk konsep New Year 2027 v2 (diferensiasi anti-Similar-content).
+  var PAPER_CUSTOM = ['#F8F3E8', '#7A2323', '#2D5016'];
+  var DAWN_CUSTOM = ['#E8B4B8', '#BFDBFE', '#F8F3E8'];
+  var FLATLAY_CUSTOM = ['#0F1B2D', '#F8F3E8', '#FF7F6B'];
   var NICHE_AUTO = {
     abstract: { mood: 'dreamy', motion: 'flowing waves', palette: 'aurora', loop: 'seamless' },
     aitech: { mood: 'energetic', motion: 'rotating orbit', palette: 'aurora', loop: 'seamless' },
@@ -1143,21 +1147,34 @@ self.onmessage = async function (e) {
     { re: /emerald|forest|green|leaves|nature/i, set: { palette: 'emerald' } },
     { re: /gold|golden|amber/i, set: { palette: 'gold' } },
     { re: /sunset|dusk|desert|dunes/i, set: { palette: 'sunset', motion: 'slow drift' } },
-    { re: /crystal|ice|silver|mist|frost|winter/i, set: { palette: 'mono', mood: 'calm', motion: 'slow drift' } },
+    // Kembang api generik (emas) — ditaruh SEBELUM aturan aurora supaya
+    // "Aurora Fireworks Over Frozen Lake" tetap dimenangkan aurora.
+    { re: /fireworks|firework/i, set: { mood: 'festive', motion: 'floating particles', palette: 'gold' } },
+    { re: /crystal|\bice\b|silver|mist|frost|winter/i, set: { palette: 'mono', mood: 'calm', motion: 'slow drift' } },
     { re: /aurora|borealis/i, set: { mood: 'dreamy', motion: 'slow drift', palette: 'aurora' } },
+    { re: /moon/i, set: { mood: 'dreamy', motion: 'slow drift', palette: 'mono' } },
     { re: /city|midnight|urban/i, set: { palette: 'aurora', mood: 'dreamy' } },
     { re: /neon|cyber/i, set: { mood: 'energetic', motion: 'pulsing glow', palette: 'aurora' } },
     { re: /geometric|lines|shapes|network|data|tech|circuit|digital/i, set: { motion: 'rotating orbit' } },
     { re: /bokeh|particles|dust|stars/i, set: { motion: 'floating particles' } },
-    { re: /fireworks|confetti|celebrat|christmas|new year|festive|party/i, set: { mood: 'festive', motion: 'floating particles', palette: 'gold' } },
-    { re: /autumn|fall|harvest/i, set: { palette: 'sunset', mood: 'calm', motion: 'slow drift' } },
-    { re: /pastel|soft|lavender|cloud/i, set: { mood: 'calm', custom: PASTEL_CUSTOM } },
-    { re: /ocean|sea|water|waves|wave|flow|river/i, set: { motion: 'flowing waves' } },
+    { re: /lantern/i, set: { mood: 'festive', motion: 'floating particles', palette: 'gold' } },
+    { re: /constellation|star map/i, set: { mood: 'dreamy', motion: 'slow drift', palette: 'aurora' } },
+    { re: /confetti|celebrat|christmas|new year|festive|party/i, set: { mood: 'festive', motion: 'floating particles', palette: 'gold' } },
+    { re: /autumn|falling|\bfall\b|harvest/i, set: { palette: 'sunset', mood: 'calm', motion: 'slow drift' } },
+    { re: /\bpastel\b|\bsoft\b|lavender|cloud/i, set: { mood: 'calm', custom: PASTEL_CUSTOM } },
+    // Konsep New Year 2027 v2 (lihat PROMPTS.md v2).
+    { re: /papercraft|paper cut/i, set: { mood: 'calm', motion: 'slow drift', custom: PAPER_CUSTOM } },
+    { re: /champagne|bubbles/i, set: { mood: 'luxury', motion: 'rising light', palette: 'gold' } },
+    { re: /flat lay|gift box/i, set: { mood: 'festive', motion: 'slow drift', custom: FLATLAY_CUSTOM } },
+    { re: /dawn|pine forest/i, set: { mood: 'calm', motion: 'slow drift', custom: DAWN_CUSTOM } },
+    { re: /ocean|seaside|\bsea\b|water|waves|wave|flow|river/i, set: { motion: 'flowing waves' } },
     { re: /rays|light|glow|streaks/i, set: { motion: 'rising light' } },
     { re: /pulse|beat/i, set: { motion: 'pulsing glow' } },
     { re: /minimal|clean|simple/i, set: { mood: 'minimal', palette: 'mono' } },
     { re: /luxury|premium|elegant/i, set: { mood: 'luxury', palette: 'gold' } },
-    { re: /calm|peace|zen|relax|meditat|spa|serene|tranquil/i, set: { mood: 'calm', motion: 'slow drift' } },
+    // Kata pendek diikat \b supaya tidak cocok di tengah kata lain
+    // ("zen" di "Frozen", "soft" di "software", "spa" di "space").
+    { re: /\bcalm|\bpeace|\bzen\b|\brelax|\bmeditat|\bspa\b|\bserene|\btranquil/i, set: { mood: 'calm', motion: 'slow drift' } },
     { re: /energy|energetic|dynamic|vibrant/i, set: { mood: 'energetic' } },
     { re: /dream|ethereal|magic/i, set: { mood: 'dreamy' } }
   ];
@@ -2492,14 +2509,19 @@ self.onmessage = async function (e) {
       var pickEl = kind === 'theme' ? $('paThemePick') : $('paStylePick');
       var noteEl = kind === 'theme' ? $('paThemeNote') : $('paStyleNote');
       var presets = kind === 'theme' ? PA.THEME_PRESETS : PA.STYLE_PRESETS;
-      var list = presets[catEl.value] || [];
+      // Tema: gabungkan preset terverifikasi situs asli + preset buatan Stock Flow.
+      var list = kind === 'theme' ? PA.themeList(catEl.value) : (presets[catEl.value] || []);
       pickEl.innerHTML = '';
       var ph = document.createElement('option');
       ph.value = '';
       ph.textContent = list.length ? '— Pilih preset —' : '— Belum ada preset terverifikasi —';
       pickEl.appendChild(ph);
       list.forEach(function (v) { var o = document.createElement('option'); o.value = v; o.textContent = v; pickEl.appendChild(o); });
-      noteEl.textContent = list.length ? '' : 'Preset kategori ini belum terverifikasi — ketik bebas di kolom di atas.';
+      if (kind === 'theme' && (PA.THEME_PRESETS_SF[catEl.value] || []).length) {
+        noteEl.textContent = 'Preset New Year 2027 buatan Stock Flow (diferensiasi v2) — bukan preset situs asli.';
+      } else {
+        noteEl.textContent = list.length ? '' : 'Preset kategori ini belum terverifikasi — ketik bebas di kolom di atas.';
+      }
     }
     // Cari preset: substring, maks 5 hasil, klik hasil mengisi field.
     function paWireSearch(searchId, resultsId, getList, onPick) {
@@ -2555,7 +2577,7 @@ self.onmessage = async function (e) {
       $('paStyleCat').addEventListener('change', function () { paRefreshPick('style'); paBuildAll(); });
       $('paThemePick').addEventListener('change', function () { if (this.value) { $('paTheme').value = this.value; paBuildAll(); } });
       $('paStylePick').addEventListener('change', function () { if (this.value) { $('paStyle').value = this.value; paBuildAll(); } });
-      paWireSearch('paThemeSearch', 'paThemeResults', function () { return PA.THEME_PRESETS[$('paThemeCat').value] || []; }, function (h) { $('paTheme').value = h; $('paThemePick').value = h; paBuildAll(); });
+      paWireSearch('paThemeSearch', 'paThemeResults', function () { return PA.themeList($('paThemeCat').value); }, function (h) { $('paTheme').value = h; $('paThemePick').value = h; paBuildAll(); });
       paWireSearch('paStyleSearch', 'paStyleResults', function () { return PA.STYLE_PRESETS[$('paStyleCat').value] || []; }, function (h) { $('paStyle').value = h; $('paStylePick').value = h; paBuildAll(); });
       $$('#promptAiTabs button').forEach(function (b) {
         b.addEventListener('click', function () {
